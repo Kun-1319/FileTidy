@@ -1,0 +1,944 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="FileTidy.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="FileTidy is an open-source file organizer for Windows. Preview files, check duplicates, sort by rule and undo a batch of moves." data-zh-content="FileTidy 是一款开源的 Windows 文件整理工具。预览内容、核对副本、按规则归档，整理后可以按批次撤销。">
+  <title data-zh="FileTidy · Windows 文件整理助手">FileTidy · File organizer for Windows</title>
+  <style>
+    :root {
+      --ink:#111; --paper:#fff; --muted:#5c5c5c; --rule:#dedede; --mono:Consolas,"Courier New",monospace;
+      font:16px/1.7 "Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+      color:var(--ink); background:var(--paper); text-rendering:optimizeLegibility;
+      scroll-padding-top:94px; color-scheme:light;
+    }
+    * {box-sizing:border-box}
+    body,h1,h2,h3,p,figure,ul,form {margin:0}
+    svg {display:inline-block;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+    a,button {color:inherit;text-decoration:none;transition:color .18s,background-color .18s,transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .22s}
+    a:hover {color:#000;text-decoration:underline;text-underline-offset:5px}
+    button,input {font:inherit;color:inherit}
+    button,summary {cursor:pointer}
+    button {background:none;border:0;padding:0}
+    :focus-visible {outline:2px solid #151515;outline-offset:4px}
+    ::selection {background:#222;color:white}
+    [hidden] {display:none!important}
+    .wrap {width:min(1160px,90%);margin-inline:auto}
+    .inline,.brand,.links,.actions,.download,.tools,.switch,.arrows,.compact,.status,.zoomhead,.fine {display:flex;align-items:center}
+    .skip {position:fixed;left:18px;top:-100px;background:white;padding:8px 18px;z-index:30}
+    .skip:focus {top:8px}
+
+    /* A clear face with narrow, alternating silver and white rim reflections. */
+    .glass {
+      --tint:rgba(255,255,255,.2); --x:26%; --y:0%; --spark:.52;
+      position:relative; isolation:isolate; border-radius:100px;
+      background-color:var(--tint);
+      background-image:linear-gradient(119deg,rgba(255,255,255,.27),transparent 26%,transparent 67%,rgba(255,255,255,.2) 98%);
+      box-shadow:0 0 0 1px #0000001a,inset 0 1px 0 #fff,inset 0 -1px 0 #00000025,
+        inset 1px 0 0 #ffffffda,inset -1px 0 0 #fff,0 4px 10px #0000000a,0 10px 28px #00000007;
+    }
+    .glass::after {
+      content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;padding:1.8px;
+      background:radial-gradient(90px 28px at var(--x) var(--y),#fff 0 26%,transparent 100%),
+        linear-gradient(148deg,#fff 5%,#ffffff52 16%,#11111120 29%,#fff 46%,#fff9 54%,#00000025 78%,#fff 92%);
+      -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;mask-composite:exclude;
+    }
+    .glint {
+      z-index:-1;position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:opacity .25s;opacity:0;
+      background:radial-gradient(ellipse 82px 36px at var(--x) var(--y),rgb(255 255 255 / var(--spark)),transparent),
+        linear-gradient(112deg,transparent calc(var(--x) - 28%),#ffffff16 calc(var(--x) - 1%),#ffffff08 var(--x),transparent calc(var(--x) + 18%));
+    }
+    .glass:hover>.glint {opacity:1}
+    a.glass:hover,button.glass:hover {transform:translateY(-2px);text-decoration:none}
+    a.glass:active,button.glass:active,.switch:active {transform:scale(.965);transition-duration:.09s}
+    header {position:sticky;top:0;z-index:20;padding:13px 0 7px;pointer-events:none}
+    header .wrap,footer .wrap {display:flex;justify-content:space-between;align-items:center;gap:20px}
+    header .wrap {--tint:rgba(255,255,255,.59);width:min(1080px,92%);height:55px;padding:0 24px 0 19px;pointer-events:auto}
+    header.pinned .wrap {background-color:rgba(255,255,255,.75)}
+    .brand {gap:8px;font:650 21px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.85px;white-space:nowrap}
+    .brand:hover {text-decoration:none;color:#000}
+    .brand svg {width:30px;height:30px;stroke:none}
+    .version {font:normal 12px/1 var(--mono);letter-spacing:0;color:var(--muted);margin:4px 0 0 3px}
+    .links {gap:clamp(18px,2.8vw,38px);font-size:13px;color:#262626}
+    .links a,.compact {gap:6px}
+    .links svg,.compact svg {width:15px;height:15px}
+    .links .manual {font-weight:600;padding-left:clamp(18px,2.65vw,34px);border-left:1px solid #0002}
+    .language {min-width:44px;min-height:32px;padding:1px 9px;border-radius:99px;border:1px solid #0003;white-space:nowrap;font-size:13px;font-weight:600}
+    .language:hover {background:#0000000a}
+    footer .links {flex-wrap:wrap}
+    h1:lang(en) {padding-left:0;text-wrap:balance}
+    .hero {padding:clamp(40px,4.7vw,77px) 0 clamp(68px,7vw,112px)}
+    .copy {display:flex;flex-direction:column;align-items:center;text-align:center}
+    .platform {gap:9px;font-size:15px;font-weight:550;color:#454545;letter-spacing:.025em}
+    .platform svg {fill:currentColor;stroke:none;width:16px;height:16px}
+    h1,h2 {font-family:"Segoe UI Variable Display","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+    h1 {font-size:clamp(44px,5.35vw,83px);font-weight:700;line-height:1.16;letter-spacing:-.056em;margin:15px 0 18px;padding-left:.48em;color:#090909}
+    h1 span {color:#414141}
+    .lead {max-width:35em;color:var(--muted);font-size:clamp(17px,1.38vw,21px);line-height:1.65;letter-spacing:-.01em;text-wrap:balance}
+    .actions {margin:26px 0 15px;gap:15px}
+    .actions a {min-height:49px;padding:0 24px;gap:10px;font-size:16px;line-height:1.45;font-weight:550}
+    .download {--tint:#101010;--spark:.22;color:white;background-image:linear-gradient(167deg,#fff2,transparent 53%);box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #0009,0 1px 2px #0002,0 7px 16px #0001}
+    .download:hover {color:white;background-color:#222}
+    .actions .compact {--tint:rgba(246,246,246,.55)}
+    .compact {font-size:14px;font-weight:550}
+    .compact:hover svg,.manual:hover svg {transform:translate(2px,-2px)}
+    .compact svg,.manual svg {transition:transform .18s}
+    .fine {font-size:12.5px;gap:11px;color:#686868;flex-wrap:wrap;justify-content:center}
+    .fine i {height:11px;width:1px;background:#c6c6c6}
+
+    .gallery {position:relative;isolation:isolate;width:100%;margin:clamp(38px,3.8vw,60px) auto 0}
+    .stage {border-radius:20px;padding:9px;background:#f0f0f07d;
+      box-shadow:0 0 0 1px #0002,0 2px 4px #0001,0 13px 30px #0000000b,0 25px 55px #0000000a,inset 0 1px 1px #fff,inset 0 -2px 3px #00000012}
+    .ribbon {position:relative;display:grid;place-items:center;min-height:95px;margin:0 auto 16px;width:min(860px,100%)}
+    .ribbon > canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .tabs {--tint:rgb(255 255 255 / 14%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(556px,96%);
+      position:relative;margin:auto;height:64px;z-index:3;touch-action:none;user-select:none;
+      -webkit-tap-highlight-color:transparent;cursor:pointer;
+      box-shadow:0 0 0 1px #0002,inset 0 1px 0 #fff,inset 0 -1px 0 #0002,inset 1px 0 0 #ffffffba,inset -1px 0 0 #ffffffba,0 5px 14px #0002,0 14px 24px #0001}
+    .tabs.night {--tint:rgb(15 15 15 / 43%);color:#fff;background-image:none}
+    .switch {justify-content:center;gap:7px;font-size:14px;position:relative;border-radius:50%;white-space:nowrap}
+    .switch svg {width:17px;height:17px}
+    .switch:focus-visible {outline-offset:-2px}
+    .tabs:not(.optical) .switch[aria-selected=true] {background:#fff8;box-shadow:inset 0 0 0 1px #0004}
+    .tabs.optical .switch {min-width:0;overflow:hidden;color:transparent;transition:none}
+    .tabs.optical .switch:focus-visible {z-index:2;outline-offset:-4px}
+    .tabs.optical .glint {display:none}
+    .tabs.optical .switch svg {opacity:0}
+    .tabs canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .tabs .label-layer {z-index:1}
+    .plate {background:#fff;aspect-ratio:1216/752;overflow:hidden;border-radius:12px;box-shadow:0 0 0 1px #0002,0 1px 2px #fff}
+    .scene {width:100%;height:100%;position:relative}
+    .shot {width:100%;height:100%;display:block;cursor:zoom-in;line-height:0}
+    .shot:focus-visible {outline-offset:-4px}
+    .shot img {width:100%;height:100%;object-fit:contain;display:block;animation:reveal .27s ease-out;font-size:14px;line-height:1.5}
+    .lens {--tint:#ffffff82;position:absolute;right:17px;bottom:17px;display:grid;place-items:center;width:42px;height:42px;
+      color:#111;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s}
+    .shot:hover .lens,.shot:focus-visible .lens {opacity:1;transform:none}
+    figcaption {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:23px 4px 0;color:var(--muted);font-size:14px;line-height:1.65}
+    .folio {font:13px/1.75 var(--mono);color:var(--ink);letter-spacing:.02em}
+    .arrows {gap:8px}
+    .arrows button,.iconbtn {display:grid;width:36px;height:36px;place-items:center;color:var(--ink)}
+    .arrows button:hover,.iconbtn:hover {background-color:#eee9}
+    .arrows svg {width:17px}
+    .spread {display:grid;grid-template-columns:34% minmax(0,1fr);gap:7%;padding-block:clamp(68px,7.3vw,114px)}
+    h2 {font-size:clamp(30px,2.9vw,44px);font-weight:650;line-height:1.27;letter-spacing:-.045em}
+    .spread .lead {margin-top:17px;max-width:21em;font-size:16px;line-height:1.85;text-wrap:pretty}
+    .lab {background:#f6f6f6}
+    .fields {display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:15px}
+    .fields label {font-size:13px;font-weight:550;color:#353535;min-width:0}
+    input {border:1px solid #0003;border-radius:10px;background:#ffffffa6;box-shadow:inset 0 1px 3px #00000009,0 1px 1px #fff;
+      width:100%;display:block;margin-top:7px;padding:10px 12px;line-height:1.55;font-size:15px;color:var(--ink);font-weight:400;min-width:0}
+    input:focus-visible {outline:2px solid #222;outline-offset:0}
+    input[aria-invalid=true] {border:2px solid #111;padding-block:9px;text-decoration:underline wavy}
+    .lab .compact {margin-top:24px;padding:10px 17px;--tint:#ffffff75}
+    .lab .compact:hover svg {transform:translateX(3px)}
+    .results {margin-top:24px;padding:0;list-style:none;border-top:1px solid #d1d1d1}
+    .results li {display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1.18fr);gap:12px;align-items:center;
+      border-bottom:1px solid var(--rule);padding:15px 2px;font-size:14px}
+    .results .inline {gap:10px;overflow-wrap:anywhere;min-width:0}
+    .results svg {color:var(--muted)}
+    .results .direction {width:22px;justify-self:center}
+    .results .destination {color:#656565;overflow-wrap:anywhere}
+    .results .matched .destination,.results .matched .direction {color:var(--ink);font-weight:600}
+    .results .changed {animation:reveal .23s ease-out}
+    .status {justify-content:space-between;font-size:13px;color:var(--muted);gap:18px;margin-top:14px}
+    .status button {color:var(--ink);white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+    .faq {border-bottom:1px solid var(--rule)}
+    .questions {border-top:1px solid var(--rule)}
+    details {border-bottom:1px solid var(--rule)}
+    summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:20px;padding-block:21px;font-weight:600;font-size:17px}
+    summary::-webkit-details-marker {display:none}
+    summary:hover {color:#555}
+    summary svg {width:19px;height:19px;transition:transform .2s ease;color:#555}
+    details[open] summary svg {transform:rotate(45deg)}
+    details p {max-width:49em;margin:0 28px 22px 0;color:var(--muted);font-size:15px;line-height:1.9;animation:reveal .2s ease-out}
+    .warning {color:var(--ink);font-weight:600}
+    footer .wrap {min-height:100px;color:#555;font-size:13px}
+    footer .brand {font-size:19px;color:var(--ink);letter-spacing:-.4px}
+    footer .brand svg {width:27px;height:27px}
+    footer .links {font-size:13px}
+    .legal {gap:20px}
+    dialog {color:var(--ink);width:min(96vw,1500px);max-width:96vw;max-height:96vh;max-height:96dvh;border:1px solid #fff7;padding:0;
+      background:#ffffffeb;border-radius:18px;box-shadow:0 18px 90px #0005}
+    dialog::backdrop {background:#0009}
+    #viewer .ribbon {margin:0 auto;padding-bottom:env(safe-area-inset-bottom)}
+    #viewer .ribbon > canvas {height:100%}
+    #viewer .zoomview {max-height:calc(94vh - 166px);max-height:calc(94dvh - 166px - env(safe-area-inset-bottom))}
+    #viewer .zoomview:not(.full) img {height:auto}
+    @media(max-width:620px) {
+      #viewer[open] {width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;inset:0;border-radius:0;display:flex;flex-direction:column;background:white}
+      #viewer .zoomview {flex:1;max-height:none;display:flex;align-items:safe center}
+      #viewer .zoomview img {flex-shrink:0}
+      #viewer .zoomview.full img {align-self:flex-start}
+      #viewer .zoomview:not(.full) img {max-height:100%}
+      #viewer .ribbon {flex-shrink:0;width:96%;min-height:calc(84px + env(safe-area-inset-bottom))}
+      #viewer .ribbon > canvas {height:calc(100% - env(safe-area-inset-bottom))}
+    }
+    body:has(dialog[open]) {overflow:hidden}
+    .zoomhead {justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid var(--rule)}
+    .zoomhead strong {font-size:15px}
+    .tools {gap:11px;font-size:14px}
+    #zoomSize {padding:5px 8px;font-weight:600}
+    #zoomSize:hover {text-decoration:underline}
+    .zoomview {overflow:auto;max-height:calc(94vh - 60px);max-height:calc(94dvh - 60px);background:#f4f4f4;overscroll-behavior:contain}
+    .zoomview img {display:block;margin:auto;width:100%;max-height:inherit;object-fit:contain;cursor:zoom-in}
+    .zoomview.full img {width:max(1216px,136%);max-height:none;cursor:zoom-out}
+    @keyframes reveal {from {opacity:.5;transform:translateY(5px)}to {opacity:1;transform:none}}
+    @media (max-width:940px) {
+      .wrap {width:91%}
+      h1 {font-size:clamp(39px,6.4vw,58px)}
+      .hero {padding-block:44px 62px}
+      .spread {grid-template-columns:1fr;gap:32px;padding-block:57px}
+      .spread .lead {max-width:35em;margin-top:10px}
+      .lab .compact {margin-top:15px}
+      .stage {padding:7px;border-radius:16px}
+      .plate {border-radius:10px}
+    }
+    @media (max-width:680px) {
+      .wrap {width:calc(100% - 38px)}
+      header {padding:10px 0 4px}
+      header .wrap {height:49px;width:calc(100% - 24px);padding:0 15px;gap:12px}
+      .brand {font-size:19px;gap:6px}
+      .brand svg {width:27px;height:27px}
+      .links {font-size:13px;gap:15px}
+      header .links a:nth-child(-n+2),header .version {display:none}
+      .links .manual {padding:0;border:none}
+      .hero {padding:39px 0 47px}
+      h1 {font-size:clamp(40px,10.6vw,58px);line-height:1.19;margin:13px 0 16px}
+      h1 span {display:block}
+      .lead {font-size:16px;max-width:23em;line-height:1.7}
+      .actions {margin:23px 0 15px;gap:10px}
+      .actions a {padding:0 18px;font-size:15px;min-height:45px;gap:7px}
+      .fine {font-size:12px;gap:8px}
+      .platform {font-size:13px}
+      .platform svg {width:14px;height:14px}
+      .gallery {margin-top:26px}
+      .ribbon {min-height:84px;margin-bottom:8px}
+      .switch {font-size:12.5px;min-height:35px}
+      .switch svg {display:none}
+      .tabs {height:57px;width:calc(100% - 12px)}
+      .tabs .switch {font-size:12px}
+      .stage {padding:5px;border-radius:11px}
+      .plate {border-radius:7px}
+      .lens {opacity:1;transform:none;width:29px;height:29px;bottom:7px;right:7px}
+      figcaption {grid-template-columns:minmax(0,1fr) auto;font-size:13px;gap:12px;margin:16px 0 0;align-items:start}
+      figcaption .folio {display:none}
+      .arrows button,.iconbtn {width:31px;height:31px}
+      .spread {padding:44px 0;gap:24px}
+      .spread .lead {font-size:15px}
+      .fields {grid-template-columns:1fr 1fr;gap:12px}
+      .fields label:last-child {grid-column:1/-1}
+      input {font-size:16px;padding:8px 10px}
+      input[aria-invalid=true] {padding-block:7px}
+      .results {margin-top:18px}
+      .results li {font-size:13px;grid-template-columns:minmax(0,1fr) 21px minmax(0,1fr);gap:8px}
+      .results .inline {gap:6px}
+      .results .inline svg {width:14px}
+      .results .direction {width:16px}
+      .status {font-size:12px}
+      summary {font-size:15px;padding:16px 0}
+      details p {font-size:14px}
+      footer .wrap {min-height:0;flex-wrap:wrap;padding:26px 0;gap:14px}
+      footer .links {width:100%;justify-content:space-between}
+      .zoomhead {padding:8px 10px}
+      .tools {gap:6px;font-size:12px}
+      .zoomhead strong {font-size:13px}
+    }
+    @media (max-width:365px) {.links {gap:10px}.switch {font-size:12px}.results .inline svg {display:none}.actions a {font-size:14px;padding:0 14px}.zoomhead .arrows {display:none}}
+    @media (max-width:680px) {
+      h1:lang(en) {font-size:clamp(27px,9.2vw,55px)}
+      footer .links {gap:8px}
+    }
+    @media (max-width:420px) {
+      header .links .manual {display:none}
+      .actions:lang(en) {gap:8px;flex-wrap:wrap;justify-content:center}
+      .actions:lang(en) a {font-size:14px;gap:5px;padding-inline:12px}
+    }
+    @media (max-width:365px) {
+      .actions:lang(en) .compact svg {width:14px;height:14px}
+      .actions {flex-wrap:wrap;justify-content:center}
+      .fine {font-size:11px;gap:6px}
+      .legal {gap:12px;flex-wrap:wrap}
+    }
+    @media (prefers-reduced-motion:reduce) {* ,*::before,*::after {animation:none!important;transition:none!important;transform:none!important}.glint {display:none}details[open] summary svg {transform:rotate(45deg)!important}}
+    @media (forced-colors:active) {.switch[aria-selected=true] {outline:2px solid Highlight;color:Highlight}.glass {outline:1px solid ButtonText}.glint,.tabs canvas {display:none}.tabs.optical .switch {color:ButtonText}.tabs.optical .switch svg {opacity:1}}
+  </style>
+</head>
+<body id="top">
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden">
+    <defs>
+      <symbol id="folder" viewBox="0 0 128 128">
+        <defs>
+          <linearGradient id="foldBlack" x1="0" y1="0" x2="0.25" y2="1">
+            <stop offset="0.0000" stop-color="#28292B"/>
+            <stop offset="0.5000" stop-color="#08090B"/>
+            <stop offset="1.0000" stop-color="#101113"/>
+          </linearGradient>
+          <linearGradient id="foldPearl" x1="0" y1="0" x2="0.25" y2="1">
+            <stop offset="0.0000" stop-color="#FFFFFF"/>
+            <stop offset="0.5000" stop-color="#F5F6F8"/>
+            <stop offset="1.0000" stop-color="#C9CACF"/>
+          </linearGradient>
+          <linearGradient id="foldMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0.0000" stop-color="#999CA2"/>
+            <stop offset="0.3333" stop-color="#FFFFFF"/>
+            <stop offset="0.6667" stop-color="#DADCE0"/>
+            <stop offset="1.0000" stop-color="#7C7F85"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#foldBlack)" fill-rule="evenodd" stroke="#101113" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" d="M4 64 C4 38 4 26 12.5 16.5 C21.5 6 33 4 64 4 C95 4 106.5 6 115.5 16.5 C124 26 124 38 124 64 C124 90 124 102 115.5 111.5 C106.5 122 95 124 64 124 C33 124 21.5 122 12.5 111.5 C4 102 4 90 4 64 Z"/>
+        <path fill="#FFFFFF" fill-rule="evenodd" d="M36 43 Q36 32 47 32 H97 L82 49 H55 V60 H84 L69 77 H55 V94 Q55 97 52 97 H39 Q36 97 36 94 Z"/>
+        <path fill="url(#foldMetal)" fill-rule="evenodd" d="M36 77 L55 77 L36 94 Z"/>
+        <path fill="url(#foldPearl)" fill-rule="evenodd" d="M36 43 Q36 32 47 32 H97 L82 49 H36 Z"/>
+      </symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m10 10v6h-6M4 14v6h6m10-10V4h-6"/></symbol>
+      <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8m-8 4h6"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#main" data-zh="跳到正文">Skip to content</a>
+  <header>
+    <div class="wrap glass">
+      <a class="brand" href="#top" aria-label="FileTidy home" data-zh-aria-label="FileTidy 首页"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy<span class="version">v1.6.2</span></a>
+      <nav class="links" aria-label="Main navigation" data-zh-aria-label="页面导航">
+        <a href="#preview" data-zh="界面预览">Preview</a>
+        <a href="#rules" data-zh="试用规则">Try a rule</a>
+        <a href="#faq" data-zh="常见问题">FAQ</a>
+        <a class="manual inline" href="README.md" data-zh-href="使用说明.md" data-zh="使用说明">Guide<svg aria-hidden="true"><use href="#external"/></svg></a>
+        <button class="language" type="button" lang="zh-CN" aria-label="切换到简体中文" title="切换到简体中文" hidden>中文</button>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="title">
+      <div class="copy">
+        <div class="platform inline" data-zh="Windows 文件整理助手">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h8.3v8.3H1zm9.7 0H19v8.3h-8.3zM1 10.7h8.3V19H1zm9.7 0H19V19h-8.3z"/></svg>
+          File organizer for Windows
+        </div>
+        <h1 id="title" data-zh="看清内容，">Preview first. <span data-zh="再决定去留。">Decide what stays.</span></h1>
+        <p class="lead" data-zh="本机预览，逐份核对。按规则归档文件，整理错了也能撤销。">Preview files and compare copies on your PC. Organize them with rules and undo a whole batch if you change your mind.</p>
+        <div class="actions">
+          <a class="download glass" href="https://github.com/Kun-1319/FileTidy/releases/latest/download/FileTidy.exe" data-zh="下载 FileTidy"><svg aria-hidden="true"><use href="#download"/></svg>Download FileTidy</a>
+          <a class="compact glass" href="https://github.com/Kun-1319/FileTidy" target="_blank" rel="noopener noreferrer" data-zh="去 GitHub 点星"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1.5 12.65 6.9 18.55 7.75 14.3 11.9 15.3 17.8 10 15 4.7 17.8 5.7 11.9 1.45 7.75 7.35 6.9Z"/></svg>Star on GitHub</a>
+        </div>
+        <p class="fine">Windows 10 / 11<i aria-hidden="true"></i>.NET Framework 4.8<i aria-hidden="true"></i><span data-zh="免安装">Portable</span></p>
+      </div>
+      <figure class="gallery" id="preview" aria-label="FileTidy screenshots with sample files" data-zh-aria-label="FileTidy 桌面界面截图，使用演示文件">
+        <div class="ribbon">
+        <div class="tabs glass" role="tablist" aria-label="App screenshots" data-zh-aria-label="切换应用截图">
+          <button class="switch" id="files-tab" role="tab" aria-selected="true" aria-controls="files-view" data-zh="文件列表">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>Files
+          </button>
+          <button class="switch" id="preview-tab" role="tab" aria-selected="false" aria-controls="preview-view" tabindex="-1" data-zh="核对副本">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M6 9h5m-5 4h3"/></svg>Compare
+          </button>
+          <button class="switch" id="delete-tab" role="tab" aria-selected="false" aria-controls="delete-view" tabindex="-1" data-zh="删除确认">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></svg>Trash
+          </button>
+          <button class="switch" id="dark-tab" role="tab" aria-selected="false" aria-controls="dark-view" tabindex="-1" data-zh="英文深色">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14A9 9 0 0 1 10 3.6 8.8 8.8 0 1 0 20.4 14Z"/></svg>Dark
+          </button>
+        </div>
+        </div>
+        <div class="stage">
+          <div class="plate">
+            <div class="scene" role="tabpanel" id="files-view" aria-labelledby="files-tab" data-description="Browse by location or category. Check where each file will go before moving it. Click the image to zoom in." data-zh-description="按位置或分类筛选文件，核对目标目录后再移动。点击截图可放大。">
+              <button class="shot" aria-label="Enlarge the file list" data-zh-aria-label="放大文件列表截图"><img src="docs/files-en.png" data-zh-src="docs/files.png" width="1216" height="752" alt="FileTidy in light mode with locations and categories on the left and files to sort in the center" data-zh-alt="FileTidy 中文浅色界面，左侧为位置和分类，中间为待整理文件"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            </div>
+            <div class="scene" role="tabpanel" id="preview-view" aria-labelledby="preview-tab" hidden data-description="Preview a file and see which copy FileTidy suggests keeping. Jump straight to that copy to check it." data-zh-description="在简介窗格里查看内容和保留建议。找到相同副本时，可直接定位建议保留的那份。">
+              <button class="shot" aria-label="Enlarge the duplicate comparison" data-zh-aria-label="放大文件简介截图"><img src="docs/preview-en.png" data-zh-src="docs/preview.png" width="1216" height="752" alt="The Preview &amp; advice pane compares duplicate files and shows which copy to keep" data-zh-alt="文件简介与建议窗格，显示重复副本对比和建议保留的位置"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            </div>
+            <div class="scene" role="tabpanel" id="delete-view" aria-labelledby="delete-tab" hidden data-description="Check the list before you confirm. Files go to the Windows Recycle Bin, where you can restore them." data-zh-description="删除前逐项核对清单。确认后移入 Windows 回收站，需要恢复时请从回收站还原。">
+              <button class="shot" aria-label="Enlarge the deletion confirmation" data-zh-aria-label="放大删除确认截图"><img src="docs/delete-en.png" data-zh-src="docs/delete.png" width="1216" height="752" alt="Confirmation dialog listing the files to move to the Windows Recycle Bin" data-zh-alt="删除确认窗口列出拟移入 Windows 回收站的文件"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            </div>
+            <div class="scene" role="tabpanel" id="dark-view" aria-labelledby="dark-tab" hidden data-description="Choose your language and theme separately. Both English and Simplified Chinese work in light and dark mode." data-zh-description="语言和外观可分别设置。简体中文和英文都能搭配浅色或深色界面。">
+              <button class="shot" aria-label="Enlarge the dark theme screenshot" data-zh-aria-label="放大深色界面截图"><img src="docs/dark-en.png" width="1216" height="752" alt="FileTidy in English with the dark theme" data-zh-alt="FileTidy 英文界面和深色主题"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <span class="folio" aria-hidden="true">01 / 04</span>
+          <span id="caption" aria-live="polite">Browse by location or category. Check where each file will go before moving it. Click the image to zoom in.</span>
+          <span class="arrows">
+            <button class="glass" aria-label="Previous screenshot" data-zh-aria-label="上一张截图" data-step="-1"><svg aria-hidden="true"><use href="#prev"/></svg></button>
+            <button class="glass" aria-label="Next screenshot" data-zh-aria-label="下一张截图" data-step="1"><svg aria-hidden="true"><use href="#next"/></svg></button>
+          </span>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="lab" id="rules" aria-labelledby="lab-title">
+      <div class="wrap spread">
+        <div>
+          <h2 id="lab-title" data-zh="试一条分类规则">Try a sorting rule</h2>
+          <p class="lead">Group PDF and Word files with “lecture” in the name. Edit the rule to see which files match.</p>
+          <button id="example" class="compact glass">Try photos<svg aria-hidden="true"><use href="#next"/></svg></button>
+        </div>
+        <div>
+          <div class="fields">
+            <label data-zh="扩展名">Extensions<input id="ext" value="pdf, docx" maxlength="72" autocomplete="off" spellcheck="false"></label>
+            <label data-zh="文件名包含">Name contains<input id="word" value="lecture" maxlength="50" autocomplete="off"></label>
+            <label data-zh="归入文件夹">Folder name<input id="folder-name" value="Course notes" maxlength="64" autocomplete="off"></label>
+          </div>
+          <ul class="results" aria-label="Sample files and rule results" data-zh-aria-label="示例文件的分类结果"></ul>
+          <div class="status"><span id="report" aria-live="polite"></span><button id="reset" data-zh="重置示例">Reset</button></div>
+          <noscript>Enable JavaScript to switch languages, browse screenshots and try a sorting rule.</noscript>
+        </div>
+      </div>
+    </section>
+    <section class="wrap spread faq" id="faq" aria-labelledby="faq-title">
+      <div>
+        <h2 id="faq-title" data-zh="常见问题">Frequently asked questions</h2>
+        <p class="lead" data-zh="开始整理前，先了解文件会去哪里。">Find out where your files go before you start.</p>
+      </div>
+      <div class="questions">
+        <details open>
+          <summary data-zh="整理和删除都能撤销吗？">Can I undo a move or a deletion?<svg aria-hidden="true"><use href="#plus"/></svg></summary>
+          <p><span data-zh="整理时，文件会移进原目录下的「已整理」文件夹。打开「整理记录」可以按批次撤销，遇到文件已变更或原位置被占用会跳过。">FileTidy moves files into a subfolder named “已整理” (Organized) in their original folder. Open History to undo a batch. FileTidy skips files that have changed or whose original paths are now occupied.</span><br><span class="warning" data-zh="删除文件">Deleted files</span><span data-zh="单独处理。确认后文件移入 Windows 回收站，只能从回收站还原。FileTidy 不提供永久删除。"> go to the Windows Recycle Bin after you confirm. To get them back, choose Restore in the Recycle Bin. FileTidy has no permanent delete option.</span></p>
+        </details>
+        <details>
+          <summary data-zh="怎么确认自己选对了文件？">How do I check which files I’ve selected?<svg aria-hidden="true"><use href="#plus"/></svg></summary>
+          <p data-zh="单击一行，打开「简介与建议」查看内容，也可以直接打开普通原文件。删除时，单击选中一个文件或勾选多个文件，再点右上角的「删除文件」。右键菜单也有入口。提交前务必核对确认清单里的名称和路径。">Select a row and open Preview &amp; advice to see the contents. You can also open the original file if its type is supported. To delete files, select one row or check several boxes, then click Delete files at the top right. You can also right-click a file. Check each name and path before confirming.</p>
+        </details>
+        <details>
+          <summary data-zh="文件内容会被上传吗？">Does FileTidy upload my files?<svg aria-hidden="true"><use href="#plus"/></svg></summary>
+          <p data-zh="FileTidy 的扫描、预览、分类和副本核对都在本机完成，不需要注册账号，也不用下载额外的 AI 模型。图片和 PDF 首页的文字识别取决于系统提供的识别语言。">No. FileTidy scans, previews, sorts and compares files on your PC. You don’t need an account or an extra AI model. Text recognition for images and the first page of a PDF uses the recognition languages available in Windows.</p>
+        </details>
+        <details>
+          <summary data-zh="第一次使用需要安装什么？">What do I need to install?<svg aria-hidden="true"><use href="#plus"/></svg></summary>
+          <p data-zh="在装有 .NET Framework 4.8 的 Windows 10 或 11 电脑上，双击程序即可启动。建议先选一个小文件夹，看看预览的分类和目标目录，再确认移动。">On Windows 10 or 11 with .NET Framework 4.8, double-click FileTidy.exe to start. Try a small folder first. Review the suggested categories and destinations before confirming the move.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="legal inline"><a href="#top" class="brand"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy</a><span>1.6.2 &nbsp; / &nbsp; GPL-3.0-only</span></div>
+      <nav class="links" aria-label="Footer navigation" data-zh-aria-label="页脚导航"><a href="https://github.com/Kun-1319/FileTidy" data-zh="项目与源码">Source code</a><a href="README.md" data-zh-href="使用说明.md" data-zh="使用说明">Guide</a><a href="#top" data-zh="返回顶部 ↑">Back to top ↑</a><button class="language" type="button" lang="zh-CN" aria-label="切换到简体中文" title="切换到简体中文" hidden>中文</button></nav>
+    </div>
+  </footer>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="zoomhead">
+      <strong id="view-title">Files</strong>
+      <div class="tools">
+        <button id="zoomSize" aria-pressed="false">Zoom in</button>
+        <span class="arrows">
+          <button class="glass" data-step="-1" aria-label="Previous screenshot" data-zh-aria-label="上一张截图"><svg aria-hidden="true"><use href="#prev"/></svg></button>
+          <button class="glass" data-step="1" aria-label="Next screenshot" data-zh-aria-label="下一张截图"><svg aria-hidden="true"><use href="#next"/></svg></button>
+        </span>
+        <button id="dismiss" class="iconbtn glass" aria-label="Close preview" data-zh-aria-label="关闭预览" autofocus><svg aria-hidden="true" style="transform:rotate(45deg)"><use href="#plus"/></svg></button>
+      </div>
+    </div>
+    <div class="zoomview" tabindex="0" aria-label="Enlarged screenshot. Scroll to explore." data-zh-aria-label="放大的应用截图，可滚动查看"><img alt=""></div>
+  </dialog>
+  <script>
+    'use strict';
+    const $ = query => document.querySelector(query);
+    const all = query => [...document.querySelectorAll(query)];
+    let chinese = false;
+    const tr = (en,zh) => chinese ? zh : en;
+    // Keep the English HTML usable without JavaScript. Translate only the
+    // direct text node so icons, keyboard focus and event handlers survive.
+    const phrases = all('[data-zh]').map(el => {
+      const node = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+      return {node, en:node.nodeValue, zh:el.dataset.zh};
+    });
+    const attributes = [];
+    for (const key of ['content','aria-label','alt','description','src','href']) {
+      const name = key === 'description' ? 'data-description' : key;
+      const translated = 'data-zh-' + key;
+      all('[' + translated + ']').forEach(el => {
+        attributes.push({el, name, en:el.getAttribute(name), zh:el.getAttribute(translated)});
+      });
+    }
+    const tabs = all('[role=tab]'), panels = all('[role=tabpanel]');
+    const viewer = $('#viewer'), view = $('.zoomview'), image = $('.zoomview img'), zoom = $('#zoomSize');
+    let current = 0, ignoreClick = 0;
+    let syncDock = () => {};
+    function magnify(on) {
+      view.classList.toggle('full', on);
+      zoom.setAttribute('aria-pressed', String(on));
+      zoom.textContent = on ? tr('Fit to window','适应窗口') : tr('Zoom in','放大细节');
+      view.scrollTop = view.scrollLeft = 0;
+    }
+    function showImage() {
+      const source = panels[current].querySelector('img');
+      image.src = source.src;
+      image.alt = source.alt;
+      $('#view-title').textContent = tabs[current].textContent.trim();
+      magnify(false);
+    }
+    function select(index, focus = false) {
+      current = (index + tabs.length) % tabs.length;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === current));
+        tab.tabIndex = i === current ? 0 : -1;
+        panels[i].hidden = i !== current;
+      });
+      $('#caption').textContent = panels[current].dataset.description;
+      $('.folio').textContent = String(current+1).padStart(2,'0') + ' / ' + String(tabs.length).padStart(2,'0');
+      syncDock();
+      if (viewer.open) showImage();
+      else if (focus) tabs[current].focus();
+    }
+    tabs.forEach((tab,index) => tab.addEventListener('click', e => {
+      if (e.detail && performance.now() < ignoreClick) return;
+      select(index);
+    }));
+    all('[data-step]').forEach(el => el.addEventListener('click', () => select(current+Number(el.dataset.step))));
+    function navigate(e) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || (viewer.open && view.classList.contains('full') && e.target === view)) return;
+      const steps = {ArrowLeft:current-1, ArrowRight:current+1, Home:0, End:tabs.length-1};
+      if (!Object.hasOwn(steps, e.key)) return;
+      e.preventDefault();
+      select(steps[e.key], !viewer.open||e.target.closest('.tabs')!==null);
+    }
+    $('.tabs').addEventListener('keydown',navigate);
+    viewer.addEventListener('keydown',navigate);
+    const liveBar=$('.ribbon'),homeOfBar=liveBar.parentNode;
+    const barSpace=document.createElement('div');
+    let resizeBar=()=>{};
+    all('.shot').forEach(el => el.addEventListener('click', () => {
+      showImage();
+      // Keep a single interactive lens, including in the full-screen mobile viewer.
+      barSpace.style.height=liveBar.getBoundingClientRect().height+parseFloat(getComputedStyle(liveBar).marginBottom)+'px';
+      homeOfBar.replaceChild(barSpace,liveBar);
+      viewer.append(liveBar);
+      viewer.showModal();
+      resizeBar();
+    }));
+    zoom.addEventListener('click', () => magnify(!view.classList.contains('full')));
+    image.addEventListener('click', () => zoom.click());
+    $('#dismiss').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
+    viewer.addEventListener('close', () => {
+      if(viewer.open)return;
+      if(barSpace.parentNode)homeOfBar.replaceChild(liveBar,barSpace);
+      resizeBar();
+      panels[current].querySelector('.shot').focus({preventScroll:true});
+    });
+
+    // This demonstration evaluates only the sample names below. It has no filesystem access.
+    const englishExamples = [
+      {ext:'pdf, docx', word:'lecture', folder:'Course notes', names:['Math lecture.pdf','Art lecture.docx','Midterm.pdf','Lecture cover.png']},
+      {ext:'jpg, png', word:'trip', folder:'Trip photos', names:['Trip photo.jpg','Trip map.png','Trip budget.xlsx','Portrait.jpg']}
+    ];
+    const chineseExamples = [
+      {ext:'pdf, docx', word:'讲义', folder:'课程资料', names:['高数讲义.pdf','英语讲义.docx','期中试卷.pdf','讲义封面.png']},
+      {ext:'jpg, png', word:'旅行', folder:'旅行相册', names:['旅行合照.jpg','旅行路线.png','旅行预算.xlsx','证件照.jpg']}
+    ];
+    let examples = englishExamples;
+    const ext=$('#ext'), word=$('#word'), dest=$('#folder-name'), report=$('#report');
+    let sample=0;
+    function evaluate() {
+      const extensions=ext.value.trim().toLowerCase().split(/[\s,，;；、]+/).filter(Boolean).map(s=>s.replace(/^\./,''));
+      const keyword=word.value.trim().toLowerCase(), folder=dest.value.trim();
+      const badExt=extensions.some(s=>!/^[a-z0-9]{1,24}$/.test(s)) || (ext.value.trim().length>0 && !extensions.length);
+      const badFolder=!folder || /[\\/:*?"<>|]|^\.|\.$|\.\./.test(folder) || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(folder);
+      const error = badFolder ? tr('Enter a single folder name.','请输入单层文件夹名。') :
+        badExt ? tr('Use extensions such as pdf, docx.','扩展名示例为 pdf, docx。') :
+        !extensions.length && !keyword ? tr('Enter an extension or a keyword.','请填写扩展名或关键词。') : '';
+      ext.setAttribute('aria-invalid',String(badExt));
+      dest.setAttribute('aria-invalid',String(badFolder));
+      let n=0;
+      all('.results li').forEach((row,i)=>{
+        const filename=examples[sample].names[i];
+        const hit=!error && (!extensions.length || extensions.includes(filename.split('.').pop().toLowerCase())) && filename.toLowerCase().includes(keyword);
+        if (hit) n++;
+        row.classList.toggle('matched',hit);
+        // FileTidy keeps this on-disk folder name in both languages.
+        const next=hit?'已整理\\'+folder:tr('No match','不匹配此规则');
+        const out=row.querySelector('.destination');
+        if (out.textContent!==next) {
+          out.textContent=next;
+          out.classList.remove('changed');
+          void out.offsetWidth;
+          out.classList.add('changed');
+        }
+      });
+      const total=examples[sample].names.length;
+      report.textContent=error || tr('Matched '+n+' of '+total+' sample files. Your files stay untouched.',
+        '匹配 '+n+' / '+total+' 份示例文件。网页仅匹配示例文件。');
+    }
+    function choose(index,keepEdits=false) {
+      const previous=examples[sample];
+      examples=chinese?chineseExamples:englishExamples;
+      sample=index;
+      const demo=examples[index];
+      if(!keepEdits || ext.value===previous.ext) ext.value=demo.ext;
+      if(!keepEdits || word.value===previous.word) word.value=demo.word;
+      if(!keepEdits || dest.value===previous.folder) dest.value=demo.folder;
+      $('#example').firstChild.textContent=index?tr('Try lecture notes','换成讲义示例'):tr('Try photos','换成照片示例');
+      $('.lab .lead').textContent=index?
+        tr('Collect JPG and PNG images with “trip” in the name. Clear the keyword to see which other photos match.','把文件名带「旅行」的 JPG 和 PNG 图片收进相册。试着删掉关键词，看看范围会怎样变化。'):
+        tr('Group PDF and Word files with “lecture” in the name. Edit the rule to see which files match.','把文件名带「讲义」的 PDF 和 Word 文档放到同一处。改改条件，看哪些文件会被选中。');
+      const list=$('.results');
+      list.replaceChildren();
+      demo.names.forEach(name=>{
+        const row=document.createElement('li');
+        row.innerHTML='<span class="inline"><svg aria-hidden="true"><use href="#doc"/></svg><span></span></span><svg class="direction" aria-hidden="true"><use href="#next"/></svg><span class="destination"></span>';
+        row.querySelector('.inline span').textContent=name;
+        list.append(row);
+      });
+      evaluate();
+    }
+    [ext,word,dest].forEach(field=>field.addEventListener('input',evaluate));
+    $('#example').addEventListener('click',()=>choose(1-sample));
+    $('#reset').addEventListener('click',()=>choose(0));
+    const languageButtons=all('.language');
+    function setLanguage(useChinese,keepEdits=false) {
+      chinese=useChinese;
+      document.documentElement.lang=tr('en','zh-CN');
+      phrases.forEach(({node,en,zh})=>{ node.nodeValue=tr(en,zh); });
+      attributes.forEach(({el,name,en,zh})=>{
+        const value=tr(en,zh);
+        if (el.getAttribute(name)!==value) el.setAttribute(name,value);
+      });
+      languageButtons.forEach(button=>{
+        button.lang=tr('zh-CN','en');
+        button.textContent=tr('中文','EN');
+        button.title=tr('切换到简体中文','Switch to English');
+        button.setAttribute('aria-label',button.title);
+        button.hidden=false;
+      });
+      choose(sample,keepEdits);
+      $('#view-title').textContent=tabs[current].textContent.trim();
+      magnify(false);
+      select(current);
+    }
+    // Some browsers disallow storage on file://. The switch still works in memory.
+    const languageKey='FileTidy.website.language';
+    let savedLanguage='en';
+    try { savedLanguage=localStorage.getItem(languageKey); } catch {}
+    setLanguage(savedLanguage==='zh-CN');
+    languageButtons.forEach(button=>button.addEventListener('click',()=>{
+      setLanguage(!chinese,true);
+      try { localStorage.setItem(languageKey,document.documentElement.lang); } catch {}
+    }));
+
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const header = $('header');
+    all('.glass:not(.tabs)').forEach(surface=>{
+      const shine=document.createElement('span');
+      shine.className='glint';
+      shine.setAttribute('aria-hidden','true');
+      surface.append(shine);
+      surface.addEventListener('pointermove',e=>{
+        if (reduceMotion.matches) return;
+        const box=surface.getBoundingClientRect();
+        surface.style.setProperty('--x',(e.clientX-box.left)+'px');
+        surface.style.setProperty('--y',(e.clientY-box.top)+'px');
+      },{passive:true});
+    });
+
+    // Only local vector artwork enters the pixel pipeline. This works from
+    // file:// and from a self-contained embedded copy without fetching images.
+    function mountLens() {
+      const bar=$('.tabs'), ribbon=$('.ribbon');
+      const canvas=()=>document.createElement('canvas');
+      const scene=canvas(), ink=canvas(), base=canvas();
+      const photo=scene.getContext('2d'), ctx=ink.getContext('2d'), src=base.getContext('2d');
+      if (!ctx || !photo || !src || !window.Path2D) return;
+      scene.className='scene-layer'; ink.className='label-layer';
+      [scene,ink].forEach(layer=>{layer.setAttribute('aria-hidden','true');bar.append(layer)});
+      const wave=canvas(), paper=wave.getContext('2d');
+      wave.setAttribute('aria-hidden','true');
+      ribbon.prepend(wave);
+      function paintRibbon() {
+        const bw=ribbon.clientWidth,bh=ribbon.clientHeight;
+        wave.width=Math.round(bw*dpr);wave.height=Math.round(bh*dpr);
+        paper.setTransform(wave.width/860,0,0,wave.height/95,0,0);
+        const swath=(shape,shades)=>{
+          const gradient=paper.createLinearGradient(0,0,860,0);
+          shades.forEach((shade,i)=>gradient.addColorStop(i/(shades.length-1),shade));
+          paper.fillStyle=gradient;paper.fill(new Path2D(shape));
+        };
+        swath('M0 42 C240 0 413 111 860 19 L860 47 C592 117 250 15 0 76Z',
+          ['#fff0','#b5b5b5','#ededed','#d2d2d2','#fff0']);
+        swath('M0 72 C333 93 462 -15 860 35 L860 68 C546 -3 299 113 0 83Z',
+          ['#fff0','#e5e5e5','#bdbdbd','#f2f2f2','#fff0']);
+        swath('M0 8 C180 8 541 110 860 56 L860 84 C430 92 137 37 0 28Z',
+          ['#fff0','#f6f6f6','#e2e2e2','#bcbcbc','#fff0']);
+      }
+      const icons=tabs.map(t=>{
+        const path=new Path2D(t.querySelector('path').getAttribute('d'));
+        if (t.querySelector('rect')) path.rect(3,4,18,16);
+        return path;
+      });
+      let w=0,h=0,unit=0,dpr=1,rx=0,ry=0,goal=0,down=null;
+      let frame=0,reflow=0,stamp=0,patch,pixels,dark=false;
+      const center=()=>unit*(current+.5);
+      const clamp=(a,v,b)=>Math.max(a,Math.min(v,b));
+      const pos={p:0,v:0}, stretch={p:0,v:0}, drift={p:0,v:0};
+      const texture=canvas(), sampler=texture.getContext('2d',{willReadFrequently:true});
+      const mask=canvas(), stroke=mask.getContext('2d',{willReadFrequently:true});
+      if(!sampler||!stroke)return;
+      let iconCoverage;
+
+      // Tab glyphs and the ribbon are monochrome. Bake the actual scene once
+      // per layout or selection, so the small lens is the only per-frame raster.
+      function paintBase() {
+        dark=current===3;
+        bar.classList.toggle('night',dark);
+        const labels=tabs.map(t=>t.textContent.trim());
+        const fg=dark?'#fff':'#101010',halo=dark?'#111c':'#ffffffda';
+        src.setTransform(dpr,0,0,dpr,0,0);
+        src.clearRect(0,0,w,h);
+        stroke.setTransform(1,0,0,1,0,0);
+        stroke.clearRect(0,0,mask.width,mask.height);
+        stroke.lineJoin=stroke.lineCap='round';stroke.lineWidth=1.85;
+        src.textBaseline='middle';src.lineJoin='round';src.lineCap='round';
+        const face='px "Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif';
+        src.font='600 14'+face;
+        const stacked=unit<109 || labels.some(s=>src.measureText(s).width+25>unit*.72);
+        const size=stacked?Math.min(12,unit*.155):14;
+        const iconSize=stacked?15:18;
+        labels.forEach((label,i)=>{
+          const cx=unit*(i+.5);
+          src.font=(current===i?'600 ':'500 ')+size+face;
+          const textWidth=Math.min(src.measureText(label).width,unit*.69);
+          const left=cx-(stacked?iconSize:textWidth+iconSize+7)/2;
+          const tx=stacked?cx-textWidth/2:left+iconSize+7,ty=h/2+(stacked?8.5:1);
+          src.lineWidth=2.2;src.strokeStyle=halo;src.strokeText(label,tx,ty,textWidth);
+          src.fillStyle=fg;src.fillText(label,tx,ty,textWidth);
+          src.save();
+          src.translate(left,h/2-iconSize/2-(stacked?7:0));src.scale(iconSize/24,iconSize/24);
+          src.lineWidth=4.5;src.strokeStyle=halo;src.stroke(icons[i]);
+          src.lineWidth=1.85;src.strokeStyle=fg;src.stroke(icons[i]);
+          // Coverage excludes labels, their halos and every part of the backdrop.
+          stroke.setTransform(src.getTransform());stroke.stroke(icons[i]);
+          src.restore();
+        });
+        const tw=texture.width,th=texture.height;
+        sampler.fillStyle='#fff';sampler.fillRect(0,0,tw,th);
+        sampler.drawImage(wave,(tw-wave.width)/2,(th-wave.height)/2);
+        sampler.fillStyle=dark?'rgba(15,15,15,.43)':'rgba(255,255,255,.14)';
+        sampler.fillRect(0,0,tw,th);
+        sampler.drawImage(base,0,0);
+        const rgba=sampler.getImageData(0,0,tw,th).data;
+        const alpha=stroke.getImageData(0,0,tw,th).data;
+        for(let i=0;i<pixels.length;i++) {
+          pixels[i]=rgba[i*4];iconCoverage[i]=alpha[i*4+3];
+        }
+      }
+
+      // Squared radial distance indexes the optical profile. The centre
+      // magnifies; the slope briefly reverses near the lip for a small fold.
+      const N=4096, bend=new Float32Array(N+1), rim=new Float32Array(N+1);
+      for(let i=0;i<=N;i++) {
+        const r=Math.sqrt(i/N);
+        const lobe=(peak,width)=>Math.exp(-Math.pow((r-peak)/width,2));
+        bend[i]=.895+.032*r*r+.116*lobe(.915,.054)-.059*lobe(.979,.029);
+        rim[i]=lobe(.935,.075);
+      }
+      let stride=0,maxY=0;
+      function sample(plane,x,y) {
+        x=Math.max(0,Math.min(x,stride-1.001));
+        y=Math.max(0,Math.min(y,maxY));
+        const u=x|0,v=y|0,i=v*stride+u,j=i+stride;
+        const a=plane[i]+(plane[i+1]-plane[i])*(x-u);
+        const b=plane[j]+(plane[j+1]-plane[j])*(x-u);
+        return a+(b-a)*(y-v);
+      }
+      function refract(x,a,b,flow,phase) {
+        const cx=x*dpr,cy=h*dpr/2,ax=a*dpr,by=b*dpr;
+        const left=Math.round(cx-patch.width/2),top=Math.round(cy-patch.height/2);
+        const out=patch.data, energy=Math.abs(flow);
+        const angle=2.1+phase*3.9,ca=Math.cos(angle),sa=Math.sin(angle);
+        const shift=dpr*(.39+.09*energy),gain=dark ? .125 : -.125;
+        out.fill(0);
+        for(let row=0;row<patch.height;row++) {
+          const dy=top+row+.5-cy,v=dy/by;
+          if(Math.abs(v)>=1)continue;
+          const span=ax*Math.sqrt(1-v*v);
+          const start=Math.ceil(cx-span-.5),stop=Math.floor(cx+span-.5);
+          let offset=(row*patch.width+start-left)*4;
+          for(let col=start;col<=stop;col++,offset+=4) {
+            const dx=col+.5-cx,u=dx/ax,k=((u*u+v*v)*N)|0;
+            const warp=bend[k]/(1+.036*flow*u);
+            const sx=cx+dx*warp+flow*v*dpr*.76-.5, sy=cy+dy*warp-.5;
+            let tone=sample(pixels,sx,sy),red=0,blue=0;
+            if(k>N*.56) {
+              const h=u*ca+v*sa, beam=h*h*h*h;
+              const shade=rim[k]*(.106+.039*v);
+              tone*=1-shade;
+              tone+=(255-tone)*rim[k]*beam*beam*(.46+energy*.14);
+              // Split only a refracted icon stroke at the bevel. The base
+              // scene and the stationary glass never get a color gradient.
+              if(k>N*.74) {
+                // Use the incident ray to detect contact with the original
+                // icon, so refraction cannot introduce color ahead of the lip.
+                const nx=u/a,ny=v/b,len=Math.sqrt(nx*nx+ny*ny);
+                const gap=(1-k/N)/((1+Math.sqrt(k/N))*len);
+                const weight=gain*clamp(0,1-Math.abs(gap-.74)/1.85,1);
+                if(weight!==0) {
+                  const iy=top+row, ink=sample(iconCoverage,col,iy);
+                  const dxr=shift*nx/len,dyr=shift*ny/len;
+                  red=(sample(iconCoverage,col+dxr,iy+dyr)-ink)*weight;
+                  blue=(sample(iconCoverage,col-dxr,iy-dyr)-ink)*weight;
+                }
+              }
+            }
+            out[offset]=tone+red;out[offset+1]=tone;out[offset+2]=tone+blue;out[offset+3]=255;
+          }
+        }
+        photo.clearRect(0,0,scene.width,scene.height);
+        photo.putImageData(patch,left,top);
+      }
+      function draw() {
+        if(!pixels)return;
+        const flow=drift.p;
+        const a=rx*(1+clamp(-.025,stretch.p,.142)),b=ry*(1-.39*stretch.p);
+        const x=clamp(a+2,pos.p,w-a-2);
+        const phase=clamp(.12,.18+.64*x/w+.22*flow,.88);
+        refract(x,a,b,flow,phase);
+        ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ink.width,ink.height);ctx.drawImage(base,0,0);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+        const oval=(inset=0)=>{
+          ctx.beginPath();ctx.ellipse(x,h/2,a-inset,b-inset,0,0,Math.PI*2);
+        };
+        // A local glint follows the leading edge. Leave the rest of the glass clear.
+        oval();ctx.globalCompositeOperation='destination-out';ctx.fill();ctx.globalCompositeOperation='source-over';
+        const slope=b*(.57+.32*flow);
+        const shadow=ctx.createLinearGradient(x,h/2-b,x,h/2+b);
+        shadow.addColorStop(0,'#0000000a');shadow.addColorStop(.65,'#00000012');shadow.addColorStop(1,'#00000029');
+        ctx.lineWidth=1.7;ctx.strokeStyle=shadow;ctx.stroke();
+        const edge=ctx.createLinearGradient(x-a,h/2-slope,x+a,h/2+slope);
+        edge.addColorStop(0,'#ffffff52');edge.addColorStop(phase*.68,'#ffffff19');
+        edge.addColorStop(phase,'#ffffffdf');edge.addColorStop(phase+.5*(1-phase),'#ffffff18');
+        edge.addColorStop(1,'#ffffff5c');
+        oval(.72);ctx.lineWidth=1.08;ctx.strokeStyle=edge;ctx.stroke();
+      }
+
+      // Exact underdamped spring solution. Substep the coupled stretch at
+      // 120 Hz or better while drawing only once per display refresh.
+      function spring(state,target,omega,damping,dt) {
+        const y=state.p-target,v=state.v,q=omega*damping;
+        const k=omega*Math.sqrt(1-damping*damping);
+        const decay=Math.exp(-q*dt), c=Math.cos(k*dt), s=Math.sin(k*dt)/k;
+        state.p=target+decay*((c+q*s)*y+s*v);
+        state.v=decay*((c-q*s)*v-omega*omega*s*y);
+      }
+      function snap() {
+        pos.p=goal;pos.v=stretch.p=stretch.v=drift.p=drift.v=stamp=0;
+      }
+      function tick(t) {
+        frame=0;
+        const dt=stamp?clamp(0,(t-stamp)/1000,.10):1/120;
+        stamp=t;
+        if(reduceMotion.matches) snap();
+        else {
+          const count=Math.max(1,Math.ceil(dt*120)),step=dt/count;
+          for(let i=0;i<count;i++) {
+            const pressed=down!==null;
+            spring(pos,goal,pressed?88:60,pressed ? .89 : .80,step);
+            const speed=Math.tanh(pos.v/(unit*9));
+            spring(stretch,.104*speed*speed+(pressed ? .021 : 0),55,.695,step);
+            spring(drift,speed,63,.84,step);
+          }
+          const atRest=Math.abs(goal-pos.p)<.035 && Math.abs(pos.v)<1 &&
+            Math.abs(stretch.p-(down===null?0:.021))<.0005 && Math.abs(stretch.v)<.018 && Math.abs(drift.p)<.002 && Math.abs(drift.v)<.05;
+          if(atRest) {snap();if(down!==null)stretch.p=.021}
+          else requestPaint();
+        }
+        draw();
+      }
+      function requestPaint() {if(!frame)frame=requestAnimationFrame(tick)}
+      function settle() {goal=center();requestPaint()}
+      function place() {
+        reflow=0;
+        header.classList.toggle('pinned',scrollY>30);
+      }
+      function resize() {
+        const width=bar.clientWidth,height=bar.clientHeight;
+        if(!width||!height)return;
+        w=width;h=height;unit=w/tabs.length;dpr=clamp(1.5,window.devicePixelRatio||1,2);
+        for(const c of [scene,ink,base,texture,mask]) {
+          c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+        }
+        stride=texture.width;maxY=texture.height-1.001;
+        pixels=new Uint8Array(stride*texture.height);
+        iconCoverage=new Uint8Array(pixels.length);
+        rx=(unit-6)/2;ry=Math.min(h*.422,rx*.68);
+        patch=photo.createImageData(2*Math.ceil(rx*dpr*1.23+1),2*Math.ceil(ry*dpr*1.02+1));
+        goal=center();snap();
+        paintRibbon();paintBase();place();draw();
+        bar.classList.add('optical');
+      }
+
+      // Hit-test the capsule itself, including its rounded ends. Tracking
+      // never changes a panel. Only a completed gesture can commit a tab.
+      function hit(e) {
+        const r=bar.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+        const radius=r.height/2,dx=x-clamp(radius,x,r.width-radius);
+        return dx*dx+(y-radius)*(y-radius)<=radius*radius?x*w/r.width:-1;
+      }
+      function follow(e) {
+        const px=hit(e);
+        if(px<0){settle();return}
+        goal=clamp(unit/2,px,w-unit/2);
+        requestPaint();
+      }
+      function finish(e,commit) {
+        const id=down;
+        down=null;
+        if(id!==null) {
+          ignoreClick=performance.now()+500;
+          if(bar.hasPointerCapture(id))bar.releasePointerCapture(id);
+          const px=commit?hit(e):-1;
+          if(px>=0) {
+            select(clamp(0,Math.floor(px/unit),tabs.length-1));
+            if(bar.contains(document.activeElement))tabs[current].focus({preventScroll:true});
+            return;
+          }
+        }
+        settle();
+      }
+      function cancel() {finish(null,false)}
+      bar.addEventListener('pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||down!==null||hit(e)<0)return;
+        down=e.pointerId;
+        if(e.isTrusted)bar.setPointerCapture(down);
+        follow(e);
+      });
+      bar.addEventListener('pointermove',e=>{
+        if(!e.isPrimary)return;
+        if(down===null ? e.pointerType!=='mouse'||reduceMotion.matches : e.pointerId!==down)return;
+        follow(e);
+      });
+      bar.addEventListener('pointerup',e=>{if(e.pointerId===down)finish(e,true)});
+      bar.addEventListener('pointerleave',()=>{if(down===null)settle()});
+      for(const name of ['lostpointercapture','pointercancel'])bar.addEventListener(name,e=>{
+        if(down===e.pointerId)cancel();
+      });
+      window.addEventListener('keydown',e=>{
+        if(e.key!=='Escape')return;
+        if(down!==null)e.preventDefault();
+        cancel();
+      });
+      window.addEventListener('blur',cancel);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
+      reduceMotion.addEventListener('change',cancel);
+      window.addEventListener('scroll',()=>{if(!reflow)reflow=requestAnimationFrame(place)},{passive:true});
+      window.addEventListener('resize',resize,{passive:true});
+      syncDock=()=>{if(pixels)paintBase();settle()};
+      window.addEventListener('filetidy:languagechange',syncDock);
+      const labelsChanged=new MutationObserver(syncDock);
+      tabs.forEach(tab=>labelsChanged.observe(tab,{characterData:true,childList:true,subtree:true}));
+      resizeBar=()=>{cancel();resize()};
+      resize();
+      if(document.fonts)document.fonts.ready.then(resize);
+    }
+    mountLens();
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Generated builds and local checks
+*.exe
+*.dll
+*.pdb
+folder.ico
+.artifacts/
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.tmp
+*.lnk
+*.log
+*.bak
+settings.json
+History/
+*.zip
+*.7z
+Thumbs.db
+Desktop.ini
