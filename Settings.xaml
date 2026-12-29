@@ -7,20 +7,22 @@
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <Window.Resources>
     <FontFamily x:Key="symbols">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <!-- The active tab and content share one edge, in both themes. -->
+    <SolidColorBrush x:Key="sheet" Color="#F5F5F5"/>
     <Style x:Key="symbol" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource symbols}"/>
-      <Setter Property="FontSize" Value="17"/><Setter Property="Foreground" Value="#616161"/>
+      <Setter Property="FontSize" Value="17"/><Setter Property="Foreground" Value="#005A9E"/>
       <Setter Property="Width" Value="31"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style TargetType="Button" x:Key="action">
       <Setter Property="Foreground" Value="#202020"/><Setter Property="Padding" Value="16,0"/>
-      <Setter Property="Background" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#CECECE"/>
-      <Setter Property="Height" Value="35"/><Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="Background" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#E1E1E1"/>
+      <Setter Property="Height" Value="36"/><Setter Property="FontSize" Value="13.5"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="base" CornerRadius="18" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+          <Border x:Name="base" CornerRadius="11" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
             <Grid>
-              <Border x:Name="hover" CornerRadius="18"/>
+              <Border x:Name="hover" CornerRadius="10"/>
               <ContentPresenter x:Name="label" Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Grid>
           </Border>
@@ -50,11 +52,13 @@
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <Grid Background="Transparent" Width="30" Height="30">
-            <Border x:Name="box" Width="16" Height="16" CornerRadius="3" Background="White" BorderBrush="#999999" BorderThickness="1"/>
+            <Border x:Name="ring" Width="22" Height="22" CornerRadius="7" BorderBrush="Transparent" BorderThickness="1"/>
+            <Border x:Name="box" Width="16" Height="16" CornerRadius="5" Background="White" BorderBrush="#999999" BorderThickness="1"/>
             <Path x:Name="tick" Data="M 10.5,15 L 14,18.5 20,11.5" Stroke="White" StrokeThickness="1.7" Visibility="Hidden"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
           </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ring" Property="BorderBrush" Value="#0067C0"/></Trigger>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="#0067C0"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="box" Property="Background" Value="#0067C0"/><Setter TargetName="box" Property="BorderBrush" Value="#0067C0"/>
@@ -65,23 +69,37 @@
       </Setter.Value></Setter>
     </Style>
     <Style TargetType="RadioButton">
-      <Setter Property="Foreground" Value="#616161"/>
+      <Setter Property="Foreground" Value="#FFF7F5FF"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="42"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Grid Height="54" Background="Transparent" Margin="0,0,12,0">
-            <Border x:Name="highlight" Margin="0,9" CornerRadius="18" Background="Transparent"/>
-            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Margin="11,0"/>
-            <Border x:Name="line" Background="Transparent" Margin="11,0" VerticalAlignment="Bottom" Height="2" CornerRadius="1"/>
+          <Grid Background="Transparent">
+            <Border x:Name="hoverTab" Margin="3,2,3,4" CornerRadius="11"/>
+            <Grid x:Name="activeTab" Visibility="Hidden" IsHitTestVisible="False">
+              <Border Background="{StaticResource sheet}" CornerRadius="13,13,0,0"/>
+              <Path Fill="{StaticResource sheet}" Data="M0,9 H9 V0 A9,9 0 0 1 0,9 Z" HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom" Margin="-9,0,0,0"/>
+              <Path Fill="{StaticResource sheet}" Data="M9,9 H0 V0 A9,9 0 0 0 9,9 Z" HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom" Margin="0,0,-9,0"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="15,0">
+              <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource symbols}" FontSize="15"
+                         Foreground="{TemplateBinding Foreground}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+              <ContentPresenter VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+            </StackPanel>
+            <Border x:Name="focus" BorderBrush="{TemplateBinding Foreground}" BorderThickness="1" Visibility="Hidden"
+                    Margin="3,2,3,4" CornerRadius="11" IsHitTestVisible="False"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="highlight" Property="Background" Value="#0E000000"/>
-              <Setter Property="Foreground" Value="#005A9E"/>
+              <Setter TargetName="hoverTab" Property="Background" Value="#20FFFFFF"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="#0067C0"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Visibility" Value="Visible"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter Property="Foreground" Value="#005A9E"/><Setter Property="FontWeight" Value="SemiBold"/>
-              <Setter TargetName="line" Property="Background" Value="#0067C0"/>
+              <Setter Property="Foreground" Value="#005A9E"/>
+              <Setter TargetName="activeTab" Property="Visibility" Value="Visible"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -92,18 +110,18 @@
       <Setter Property="Foreground" Value="#616161"/><Setter Property="LineHeight" Value="21"/>
     </Style>
     <Style x:Key="section" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="16"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="17"/><Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style x:Key="list" TargetType="Border">
       <Setter Property="Background" Value="#FFFFFF"/><Setter Property="BorderBrush" Value="#E1E1E1"/>
-      <Setter Property="CornerRadius" Value="14"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="15"/><Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style x:Key="input" TargetType="TextBox">
-      <Setter Property="Height" Value="35"/><Setter Property="Padding" Value="11,3"/>
+      <Setter Property="Height" Value="36"/><Setter Property="Padding" Value="11,3"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderThickness" Value="1,1,1,1"/>
       <Setter Property="Foreground" Value="#202020"/><Setter Property="Background" Value="#FFFFFF"/>
-      <Setter Property="BorderBrush" Value="#CECECE"/><Setter Property="CaretBrush" Value="#202020"/>
+      <Setter Property="BorderBrush" Value="#E1E1E1"/><Setter Property="CaretBrush" Value="#202020"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="TextBox">
           <Border x:Name="outer" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10">
@@ -136,12 +154,12 @@
     </Style>
     <Style x:Key="picker" TargetType="ComboBox">
       <Setter Property="ItemContainerStyle" Value="{StaticResource choice}"/>
-      <Setter Property="Height" Value="35"/><Setter Property="Foreground" Value="#202020"/>
+      <Setter Property="Height" Value="36"/><Setter Property="Foreground" Value="#202020"/>
       <Setter Property="Background" Value="#FFFFFF"/><Setter Property="FontSize" Value="13.5"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="ComboBox">
           <Grid>
-            <ToggleButton x:Name="toggle" Background="{TemplateBinding Background}" BorderBrush="#CECECE" ClickMode="Press"
+            <ToggleButton x:Name="toggle" Background="{TemplateBinding Background}" BorderBrush="#E1E1E1" ClickMode="Press"
                           IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" Focusable="False">
               <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="10">
@@ -167,28 +185,68 @@
     </Style>
   </Window.Resources>
   <Grid>
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Border BorderBrush="#E1E1E1" BorderThickness="0,0,0,1" Background="#FAFAFA">
-      <StackPanel x:Name="Tabs" Orientation="Horizontal" Margin="17,0,0,0">
-        <RadioButton x:Name="FoldersTab" Content="扫描目录"/>
-        <RadioButton x:Name="RulesTab" Content="分类规则"/>
-        <RadioButton x:Name="AppearanceTab" Content="语言与外观 / Language"/>
+    <Grid.Background>
+      <LinearGradientBrush StartPoint="0,0.08" EndPoint="0.72,1">
+        <GradientStop Color="#463173" Offset="0"/>
+        <GradientStop Color="#281939" Offset="0.44"/>
+        <GradientStop Color="#201734" Offset="1"/>
+      </LinearGradientBrush>
+    </Grid.Background>
+    <Grid IsHitTestVisible="False" ClipToBounds="True">
+      <Border>
+        <Border.Background>
+          <RadialGradientBrush Center="0.25,0" GradientOrigin="0.25,0" RadiusX="0.29" RadiusY="0.31">
+            <GradientStop Color="#984833B7" Offset="0"/>
+            <GradientStop Color="#004833B7" Offset="1"/>
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <Ellipse Width="138" Height="138" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="88,-79,0,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#3BDF9BFE" Offset="0.55"/>
+            <GradientStop Color="#00DF9BFE" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="252" Height="252" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-122,-100,0">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#51FFA286" Offset="0.36"/>
+            <GradientStop Color="#00FFA286" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+    </Grid>
+    <Grid Margin="10">
+    <Grid.RowDefinitions><RowDefinition Height="55"/><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Grid.RowSpan="4" Background="#19FFFFFF" BorderBrush="#5AFFFFFF" BorderThickness="1" CornerRadius="19"/>
+    <Border Grid.Row="1" Grid.RowSpan="3" Background="{StaticResource sheet}" CornerRadius="17"/>
+    <DockPanel Margin="20,0,20,0">
+      <StackPanel x:Name="Tabs" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Bottom">
+        <RadioButton x:Name="FoldersTab" Content="扫描目录" Tag="&#xE8B7;"/>
+        <RadioButton x:Name="RulesTab" Content="分类规则" Tag="&#xE9D5;"/>
+        <RadioButton x:Name="AppearanceTab" Content="语言与外观 / Language" Tag="&#xE790;"/>
       </StackPanel>
-    </Border>
-    <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-      <Grid Margin="28,19,28,24">
+      <DockPanel VerticalAlignment="Center">
+        <Image x:Name="BrandIcon" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,10,0"/>
+        <TextBlock Text="FileTidy" FontSize="18" FontWeight="SemiBold" Foreground="#FFFEFDFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </DockPanel>
+    <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,2,1">
+      <Grid Margin="24,8,22,13">
         <StackPanel x:Name="FolderPage">
           <Grid>
             <TextBlock Style="{StaticResource section}" Text="默认位置"/>
             <Button x:Name="ResetDefaults" Style="{StaticResource quiet}" HorizontalAlignment="Right" Content="全部启用"/>
           </Grid>
-          <Border Style="{StaticResource list}" Margin="0,8,0,22"><StackPanel x:Name="DefaultRows"/></Border>
+          <Border Style="{StaticResource list}" Margin="0,7,0,14"><StackPanel x:Name="DefaultRows"/></Border>
           <Grid>
             <TextBlock Style="{StaticResource section}" Text="自定义目录"/>
             <Button x:Name="BrowseFolder" HorizontalAlignment="Right" Style="{StaticResource quiet}" Content="选择文件夹…"/>
           </Grid>
-          <DockPanel Margin="0,8,0,10">
-            <Button x:Name="AddFolder" DockPanel.Dock="Right" MinWidth="90" Margin="10,0,0,0" Content="添加"/>
+          <DockPanel Margin="0,7,0,9">
+            <Button x:Name="AddFolder" DockPanel.Dock="Right" MinWidth="90" Margin="10,0,0,0" Content="添加" Foreground="#005A9E" FontWeight="SemiBold"/>
             <Grid>
               <TextBox x:Name="PathInput" Style="{StaticResource input}" MaxLength="1024" AutomationProperties.Name="文件夹路径"/>
               <TextBlock x:Name="PathHint" IsHitTestVisible="False" Text="也可以在这里粘贴文件夹路径" FontSize="13" Margin="12,0,10,0" VerticalAlignment="Center" Foreground="#707070" TextTrimming="CharacterEllipsis"/>
@@ -264,13 +322,14 @@
         </StackPanel>
       </Grid>
     </ScrollViewer>
-    <TextBlock x:Name="Error" Grid.Row="2" TextWrapping="Wrap" Foreground="#8C5400" Margin="28,6,28,12" Visibility="Collapsed"/>
-    <Border Grid.Row="3" Background="#FAFAFA" BorderBrush="#E1E1E1" BorderThickness="0,1,0,0">
-      <DockPanel Margin="28,15">
+    <TextBlock x:Name="Error" Grid.Row="2" TextWrapping="Wrap" Foreground="#8C5400" Margin="24,6,24,12" Visibility="Collapsed"/>
+    <Border Grid.Row="3" Background="#FAFAFA" CornerRadius="0,0,17,17" BorderBrush="#E1E1E1" BorderThickness="0,1,0,0">
+      <DockPanel Margin="24,12">
         <Button DockPanel.Dock="Right" x:Name="Cancel" Content="取消" Width="90" Margin="10,0,0,0"/>
         <Button DockPanel.Dock="Right" x:Name="Save" Style="{StaticResource primary}" Content="保存设置" MinWidth="104"/>
         <TextBlock Style="{StaticResource muted}" Margin="0,0,12,0" VerticalAlignment="Center" Text="保存会重新扫描并清空勾选和手动分类，不会移动文件。"/>
       </DockPanel>
     </Border>
+    </Grid>
   </Grid>
 </Window>

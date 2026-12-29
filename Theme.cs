@@ -25,36 +25,43 @@ namespace FileTidy {
             } catch(Exception) { Dark=false; }
         }
 
-        // Legacy XAML brush tokens map to achromatic surfaces. The navigation lens
-        // handles its own spectral highlights separately, in a narrow perimeter band.
+        // The white navigation rail stays constant while the file surface follows the theme.
         static readonly Dictionary<string,string> Day=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-            {"#0067C0","#141414"},{"#005A9E","#1A1A1A"},{"#EAF3FC","#EBEBEB"},
-            {"#F2F5F8","#F6F6F6"},{"#DFEDFB","#E5E5E5"},{"#ECF5F0","#EEEEEE"},
-            {"#EEF3F0","#F6F6F6"},{"#CBE7DC","#CCCCCC"},{"#B4C4BC","#949494"},
-            {"#B42330","#161616"},{"#B32835","#161616"},{"#FFF6F5","#FDFDFD"},
-            {"#F1CBCC","#BCBCBC"},{"#FFFEFF","#FFFFFF"},{"#925800","#191919"},{"#8C5400","#191919"}
+            {"#141414","#20142F"},{"#202020","#271E35"},{"#242424","#302440"},{"#252525","#302440"},
+            {"#333333","#372946"},{"#353535","#362944"},{"#454545","#493B5C"},{"#474747","#493F5A"},
+            {"#515151","#544C61"},{"#555555","#655771"},{"#606060","#695F77"},{"#616161","#695C76"},
+            {"#666666","#6B607A"},{"#686868","#6B6478"},{"#707070","#70677F"},{"#925800","#844716"},
+            {"#999999","#AEA5BE"},{"#44000000","#6316092E"},{"White","#FFFEFDFF"},{"#0067C0","#6844BE"},
+            {"#005A9E","#6238AD"},{"#EAF3FC","#ECE6FD"},{"#F2F5F8","#F1ECFA"},{"#DFEDFB","#E6DCFC"},
+            {"#ECF5F0","#F2ECFE"},{"#EEF3F0","#F4EEFE"},{"#CBE7DC","#DAC9F5"},{"#B4C4BC","#9C85CE"},
+            {"#B42330","#9E314C"},{"#B32835","#A32D48"},{"#FFF6F5","#FFF3F6"},{"#F1CBCC","#F2CBD6"},
+            {"#FFFEFF","#FFFFFF"},{"#8C5400","#93541A"},{"#1B1B1B","#241A38"},{"#3F3F3F","#4B395C"},
+            {"#4C4C4C","#534861"},{"#4D4D4D","#4B435A"},{"#CDCDCD","#DAD2E7"},{"#E1E1E1","#E6E0EE"},
+            {"#E2E2E2","#E9E1F2"},{"#E8E8E8","#E8E2F1"},{"#E4E4E4","#E3DAF0"},{"#E6E6E6","#EBE5F4"},
+            {"#F3F3F3","#ECE8F3"},{"#F5F5F5","#F7F5FB"},{"#FAFAFA","#F2EFF9"},{"#FDFCFAFF","#FAFDFCFF"},
+            {"#F2FEFCFF","#F1FEFCFF"}
         };
         static readonly Dictionary<string,string> Night=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-            {"White","#151515"},{"Black","#FFFFFF"},{"#FFFFFF","#1D1D1D"},{"#FDFDFD","#191919"},
-            {"#FAFAFA","#1D1D1D"},{"#F6F6F6","#1B1B1B"},{"#F5F5F5","#141414"},{"#F3F3F3","#262626"},
-            {"#F2F5F8","#272727"},{"#EFEFEF","#282828"},{"#E9E9E9","#303030"},{"#E7E7E7","#343434"},
-            {"#EAEAEA","#343434"},{"#E8E8E8","#303030"},{"#E6E6E6","#333333"},{"#E4E4E4","#393939"},
-            {"#E2E2E2","#363636"},{"#E1E1E1","#393939"},{"#CECECE","#505050"},{"#CDCDCD","#4D4D4D"},
-            {"#C9C9C9","#515151"},{"#BCBCBC","#5A5A5A"},{"#999999","#909090"},{"#707070","#ADADAD"},
-            {"#686868","#B6B6B6"},{"#666666","#BABABA"},{"#616161","#C0C0C0"},{"#606060","#C0C0C0"},
-            {"#555555","#C5C5C5"},{"#515151","#D1D1D1"},{"#4E4E4E","#CCCCCC"},{"#4D4D4D","#D0D0D0"},
+            {"White","#251E37"},{"Black","#FFFFFF"},{"#FFFFFF","#302842"},{"#FDFDFD","#21192F"},
+            {"#FAFAFA","#302741"},{"#F6F6F6","#2C243F"},{"#F5F5F5","#221B31"},{"#F3F3F3","#382F49"},
+            {"#F2F5F8","#3D3059"},{"#EFEFEF","#383149"},{"#E9E9E9","#413457"},{"#E7E7E7","#443758"},
+            {"#EAEAEA","#403556"},{"#E8E8E8","#49395E"},{"#E6E6E6","#473C5E"},{"#E4E4E4","#453A58"},
+            {"#E2E2E2","#483B5B"},{"#E1E1E1","#524565"},{"#CECECE","#645778"},{"#CDCDCD","#64547A"},
+            {"#C9C9C9","#6D5D82"},{"#BCBCBC","#706086"},{"#999999","#9486AB"},{"#707070","#B8AECA"},
+            {"#686868","#C1B4D6"},{"#666666","#BFB4D3"},{"#616161","#BFB7D6"},{"#606060","#C1B6D3"},
+            {"#555555","#CFC3DF"},{"#515151","#DDD4EB"},{"#4E4E4E","#CCCCCC"},{"#4D4D4D","#D6CDE2"},
             {"#4C4C4C","#D0D0D0"},{"#474747","#D4D4D4"},{"#464646","#D5D5D5"},{"#454545","#D6D6D6"},
             {"#3F3F3F","#DFDFDF"},{"#353535","#E3E3E3"},{"#333333","#E6E6E6"},{"#252525","#F1F1F1"},
-            {"#242424","#EFEFEF"},{"#202020","#F2F2F2"},{"#1B1B1B","#F6F6F6"},{"#141414","#FFFFFF"},
-            {"#EAF3FC","#303030"},{"#DFEDFB","#363636"},{"#0067C0","#F4F4F4"},{"#005A9E","#F2F2F2"},
-            {"#8C5400","#D7D7D7"},{"#925800","#F7F7F7"},{"#0E000000","#18FFFFFF"},{"#1A000000","#2BFFFFFF"},
-            {"#26000000","#69000000"},{"#44000000","#88000000"},{"#ECF5F0","#303030"},
-            {"#B42330","#F6F6F6"},{"#B32835","#F3F3F3"},{"#FFF6F5","#282828"},{"#FFFEFF","#101010"},
-            {"#F1CBCC","#666666"},{"#B4C4BC","#919191"},{"#EEF3F0","#282828"},{"#CBE7DC","#4C4C4C"},
-            {"#DBFFFFFF","#DA161616"},{"#F9FFFFFF","#F9151515"},{"#75FFFFFF","#58202020"},
-            {"#95FFFFFF","#84181818"},{"#45FFFFFF","#38222222"},{"#80FFFFFF","#352C2C2C"},
-            {"#16000000","#20FFFFFF"},{"#CDFFFFFF","#62202020"},{"#64FFFFFF","#44222222"},
-            {"#33000000","#38FFFFFF"},{"#EEFFFFFF","#ED1C1C1C"},{"#08FFFFFF","#06000000"}
+            {"#242424","#EFEFEF"},{"#202020","#F8F5FF"},{"#1B1B1B","#FCF9FF"},{"#141414","#FFFFFF"},
+            {"#EAF3FC","#413455"},{"#DFEDFB","#503875"},{"#0067C0","#C9B0FF"},{"#005A9E","#D4BAFF"},
+            {"#8C5400","#FFCB88"},{"#925800","#F4CC98"},{"#0E000000","#18FFFFFF"},{"#1A000000","#2BFFFFFF"},
+            {"#26000000","#69000000"},{"#44000000","#8D0E071C"},{"#ECF5F0","#3F305A"},{"#B42330","#FFB3C5"},
+            {"#B32835","#FFAAC1"},{"#FFF6F5","#482537"},{"#FFFEFF","#101010"},{"#F1CBCC","#78415C"},
+            {"#B4C4BC","#919191"},{"#EEF3F0","#342F49"},{"#CBE7DC","#5B5180"},{"#DBFFFFFF","#DA161616"},
+            {"#F9FFFFFF","#FD241D36"},{"#75FFFFFF","#58202020"},{"#95FFFFFF","#80291F3B"},{"#45FFFFFF","#38222222"},
+            {"#80FFFFFF","#352C2C2C"},{"#16000000","#20FFFFFF"},{"#CDFFFFFF","#86544370"},{"#64FFFFFF","#44222222"},
+            {"#33000000","#38FFFFFF"},{"#EEFFFFFF","#ED1C1C1C"},{"#08FFFFFF","#06000000"},{"#FDFCFAFF","#E51B132D"},
+            {"#F2FEFCFF","#C51D1530"}
         };
         internal static string Color(string hex) {
             if(string.IsNullOrWhiteSpace(hex))return hex;
@@ -76,7 +83,10 @@ namespace FileTidy {
             var resources=Regex.Match(adapted,@"<(?:Window|UserControl|Page|Grid|Border)\.Resources\s*>");
             if(!Dark) {
                 var scroll=ScrollStyles.Replace("#505050","#D7D7D7").Replace("#CACACA","#A7A7A7");
-                return resources.Success?adapted.Insert(resources.Index+resources.Length,scroll):adapted;
+                var picker=PickerStyles.Replace("#F4F4F4","#271E35").Replace("#323232","#FFFEFF")
+                    .Replace("#575757","#DAD2E7").Replace("#585858","#DAD2E7").Replace("#404040","#E6DCFC")
+                    .Replace("#434343","#F2ECFE").Replace("#414141","#F5F0FF").Replace("#2D2D2D","#FFFEFF");
+                return resources.Success?adapted.Insert(resources.Index+resources.Length,scroll+picker):adapted;
             }
             if(resources.Success) return adapted.Insert(resources.Index+resources.Length,Controls);
             var root=Regex.Match(adapted,@"<(?<type>Window|UserControl|Page)\b[^>]*>");
@@ -154,8 +164,8 @@ namespace FileTidy {
       </Border>
     </ControlTemplate>
   </Setter.Value></Setter>
-</Style>
-<Style TargetType='ComboBoxItem'>
+</Style>"+PickerStyles;
+        const string PickerStyles=@"<Style TargetType='ComboBoxItem'>
   <Setter Property='Foreground' Value='#F4F4F4'/>
   <Setter Property='Template'><Setter.Value>
     <ControlTemplate TargetType='ComboBoxItem'>
@@ -175,7 +185,7 @@ namespace FileTidy {
         <ToggleButton x:Name='t' Focusable='False' Background='{TemplateBinding Background}' ClickMode='Press'
           IsChecked='{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}'>
           <ToggleButton.Template><ControlTemplate TargetType='ToggleButton'>
-            <Border CornerRadius='4' BorderThickness='1' BorderBrush='#575757' Background='{TemplateBinding Background}'>
+            <Border CornerRadius='10' BorderThickness='1' BorderBrush='#575757' Background='{TemplateBinding Background}'>
               <Path HorizontalAlignment='Right' VerticalAlignment='Center' Margin='0,0,11,0' Data='M0,0 L4,4 L8,0' Stroke='#F4F4F4' StrokeThickness='1.25'/>
             </Border>
           </ControlTemplate></ToggleButton.Template>

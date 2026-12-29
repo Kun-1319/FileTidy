@@ -18,7 +18,7 @@ using System.ComponentModel;
 
 [assembly: AssemblyTitle("FileTidy")]
 [assembly: AssemblyProduct("FileTidy")]
-[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace FileTidy
@@ -110,6 +110,7 @@ namespace FileTidy
             All=(CheckBox)Table.Columns[0].Header;
             All.Click+=(s,e)=>Select(All.IsChecked==true);
             PrepareExplorer();
+            WireSidebar();
             WireDetails();
             WireRecycle();
             El<DataGrid>("Log").PreviewMouseRightButtonDown+=(s,e)=>{
@@ -162,6 +163,7 @@ namespace FileTidy
                 if(El<Border>("BriefCurtain").Visibility==Visibility.Visible) {
                     if(e.Key==Key.Escape){HideBrief();e.Handled=true;return;}
                 }
+                if(e.Key==Key.B&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;ToggleSidebar();return;}
                 if(e.Key==Key.OemComma&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;EditSettings(0);return;}
                 if(e.Key==Key.F5){e.Handled=true;await ScanAsync();return;}
                 if(Keyboard.Modifiers==ModifierKeys.Control&&Page!=4) {
@@ -256,6 +258,7 @@ namespace FileTidy
                     next.Win.Left=bounds.Left;next.Win.Top=bounds.Top;
                     next.Win.Width=bounds.Width;next.Win.Height=bounds.Height;
                 }
+                next.preferMini=preferMini;
                 next.Win.WindowState=Win.WindowState;
                 next.Win.Loaded+=async(s,e)=>await next.ScanAsync();
                 next.Win.Show();Application.Current.MainWindow=next.Win;
@@ -297,8 +300,8 @@ namespace FileTidy
             }
             info.AppendLine(L.T("\n大文件指至少 100 MB 的文件。久未修改指 90 天内未更新，不代表未使用。「重复文件」页会在本机比较同大小文件的 SHA-256。不会自动清理副本。","\nLarge files are at least 100 MB. Unchanged files have not been modified in 90 days and may still be in use. Duplicates compares the SHA-256 hashes of files of the same size locally. FileTidy never removes copies automatically."));
             info.AppendLine(L.T("\n整理记录保存在\n","\nHistory is stored in\n")+Shelf.DataPath+L.T("\n保留记录才可撤销。撤销不清除空目录。文件被编辑或原位置被占用时会跳过。","\nKeep these records to allow undo. Undo leaves empty folders in place. Edited files and occupied original paths are skipped."));
-            info.AppendLine(L.T("\nCtrl + F 搜索    ·    Ctrl + A 全选列表    ·    F5 重新扫描","\nCtrl + F Search    ·    Ctrl + A Check all    ·    F5 Rescan"));
-            info.AppendLine(L.T("\nFileTidy 1.6.2   ·   GPL-3.0-only\n本程序按现状提供，不附带担保。","\nFileTidy 1.6.2   ·   GPL-3.0-only\nThis program is provided as is, without warranty."));
+            info.AppendLine(L.T("\nCtrl + B 侧栏    ·    Ctrl + F 搜索    ·    Ctrl + A 全选列表    ·    F5 重新扫描","\nCtrl + B Sidebar    ·    Ctrl + F Search    ·    Ctrl + A Check all    ·    F5 Rescan"));
+            info.AppendLine(L.T("\nFileTidy 1.7.0   ·   GPL-3.0-only\n本程序按现状提供，不附带担保。","\nFileTidy 1.7.0   ·   GPL-3.0-only\nThis program is provided as is, without warranty."));
             Dialog(L.T("使用说明","Help"),info.ToString(),L.T("查看许可证","View license"),()=>{
                 using(var r=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("LICENSE"),Encoding.UTF8))
                     Dialog("GNU GPL 3.0",r.ReadToEnd(),L.T("关闭","Close"));
@@ -325,14 +328,17 @@ namespace FileTidy
             Scan=data;
             foreach(var x in Scan.Rows)x.PropertyChanged+=RowChanged;
             var places=El<StackPanel>("Places");places.Children.Clear();sourceNumbers.Clear();
+            El<StackPanel>("QuickPlaces").Children.Clear();highlighted=-1;
             if(Place>Scan.Sources.Count)Place=0;
             for(int i=0;i<=Scan.Sources.Count;i++) {
                 int slot=i;
                 var s=i==0?null:Scan.Sources[i-1];
-                var rb=NavItem(s==null?L.T("全部位置","All locations"):s.Label,
-                    s==null?ViewGlyphs[0]:s.Custom?"folder":ViewGlyphs[s.Key==null?i%ViewGlyphs.Length:Array.IndexOf(Preferences.Keys,s.Key)+1],"location",sourceNumbers,
+                string label=s==null?L.T("全部位置","All locations"):s.Label;
+                string icon=s==null?ViewGlyphs[0]:s.Custom?"folder":ViewGlyphs[s.Key==null?i%ViewGlyphs.Length:Array.IndexOf(Preferences.Keys,s.Key)+1];
+                var rb=NavItem(label,icon,"location",sourceNumbers,
                     s==null?L.T("显示全部来源","Show all locations"):(s.Root??s.Path)+"\n"+(s.Problem??L.T("保留 "+s.Ignored+" 项，无法核验 "+s.Failed+" 项",s.Ignored+" skipped, "+s.Failed+" unverified")));
-                rb.Height=32;
+                rb.Height=PlacePitch-4;rb.Margin=new Thickness(0,2,0,2);
+                AddShortcut(rb,label,icon,i);
                 rb.Checked+=(sender,e)=>{if(!filling){Place=slot; ResetFilter(); RenderList();}};
                 places.Children.Add(rb);rb.IsChecked=(Place==i);
             }
@@ -359,7 +365,9 @@ namespace FileTidy
         void DisplayPage() {
             Bar.SetPage(Page);
             Text("PageTitle").Text=titles[Page];
-            Show("CountHeader",Page!=4);Show("SourceNavigation",Page!=4);
+            Show("CountHeader",Page!=4);Show("SourceNavigation",Page!=4);Show("QuickSources",Page!=4);
+            Show("PlacesScroll",Page!=4);Show("QuickScroll",Page!=4);
+            Show("HistoryInfo",Page==4);Show("QuickBack",Page==4);
             Show("Browse",Page!=4);Show("History",Page==4);
             Show("SearchShell",Page!=4);Show("Sort",Page!=4);
             Show("FileCommands",Page!=4); Show("HistoryCommands",Page==4);
@@ -426,6 +434,7 @@ namespace FileTidy
         }
         void RenderList() {
             if(Scan==null||Page==4)return;
+            PositionHighlight();
             ExplicitFocus=null;
             var active=Active().ToList();
             for(int i=0;i<sourceNumbers.Count;i++) {
@@ -462,7 +471,7 @@ namespace FileTidy
             }
             UpdateFocused();
             Show("Empty",Visible.Count==0);
-            Text("EmptyText").Text=Visible.Count!=0?"":Scan.Sources.Count==0?L.T("点击「位置」旁的 + 添加扫描目录","Use + next to Locations to add a folder."):filter!=null||search.Length!=0?L.T("未找到匹配文件，试试其他筛选条件","No matches. Try a different filter."):
+            Text("EmptyText").Text=Visible.Count!=0?"":Scan.Sources.Count==0?L.T("点击侧栏的 + 添加扫描目录","Use + in the sidebar to add a folder."):filter!=null||search.Length!=0?L.T("未找到匹配文件，试试其他筛选条件","No matches. Try a different filter."):
                 Page==1?L.T("此范围内未发现重复文件","No duplicates found here."):Page==2?L.T("没有达到 100 MB 的文件","No files are 100 MB or larger."):Page==3?L.T("没有超过 90 天未修改的文件","All files were modified within the last 90 days."):L.T("此位置暂无可整理文件","No files to organize here.");
             UpdateChecks();RenderUsage();
         }

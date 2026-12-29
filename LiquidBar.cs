@@ -9,57 +9,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace FileTidy {
-    // Vector artwork drawn underneath the working area. The sampler uses exactly the
-    // same drawing as the window so the ribbons continue through the clear controls.
-    internal static class Backdrop {
-        internal static Color Gray(int level,int opacity=255) {
-            byte c=(byte)level;
-            return Color.FromArgb((byte)opacity,c,c,c);
-        }
-        internal static SolidColorBrush Ink(int level,int opacity=255) {
-            var b=new SolidColorBrush(Gray(level,opacity));b.Freeze();return b;
-        }
-        internal static LinearGradientBrush Ramp(int[] levels,double[] stops,Point a,Point b) {
-            var paint=new LinearGradientBrush {StartPoint=a,EndPoint=b};
-            for(int i=0;i<levels.Length;i++)paint.GradientStops.Add(new GradientStop(Gray(levels[i]),stops[i]));
-            paint.Freeze();return paint;
-        }
-        internal static DrawingGroup Create(double w,double h,bool night) {
-            var scene=new DrawingGroup();
-            using(var dc=scene.Open()) {
-                dc.DrawRectangle(Ramp(night?new[]{28,16,8}:new[]{247,240,222},new[]{0.0,.51,1},new Point(.2,0),new Point(.8,1)),null,new Rect(0,0,w,h));
-                // Use fixed vertical scale at the foot of the window, even when maximized.
-                dc.PushClip(new RectangleGeometry(new Rect(0,0,w,h)));
-                dc.PushTransform(new TranslateTransform(0,h));
-                dc.PushTransform(new ScaleTransform(w/1200,Math.Min(1.38,h/682)));
-                Action<string,int[],int[],double[],Point,Point> draw=(path,day,dark,stops,a,b)=>{
-                    var g=Geometry.Parse(path);g.Freeze();
-                    dc.DrawGeometry(Ramp(night?dark:day,stops,a,b),null,g);
-                };
-                draw("M-3,-420 C175,-347 187,-91 483,-61 C699,-39 890,-208 1203,-210 L1203,5 L-3,5 Z",
-                    new[]{223,250,196,229,255,161,236},new[]{16,69,28,39,88,12,65},
-                    new[]{0,.18,.334,.42,.61,.82,1.0},new Point(0,.65),new Point(1,.43));
-                draw("M-2,-211 C240,-47 406,-20 650,-90 C821,-140 1022,-156 1202,-319 L1202,4 L-2,4 Z",
-                    new[]{182,247,213,255,203,246,181,228},new[]{23,64,26,85,27,80,24,48},
-                    new[]{0,.156,.327,.415,.56,.69,.87,1},new Point(0,.69),new Point(1,.52));
-                draw("M-6,-163 C144,-72 353,16 556,-41 C804,-111 946,-217 1206,-158 L1206,4 L-6,4 Z",
-                    new[]{91,136,191,251,190,246,208,116},new[]{3,33,72,25,88,22,68,4},
-                    new[]{0,.086,.198,.37,.494,.623,.805,1},new Point(0,.6),new Point(1,.41));
-                draw("M-4,-135 C200,-5 304,10 506,-34 C724,-82 964,-26 1204,-164 L1204,3 L-4,3 Z",
-                    new[]{96,168,241,190,230,255,193,114},new[]{14,60,16,63,32,14,77,25},
-                    new[]{0,.11,.275,.363,.49,.68,.879,1},new Point(0,.2),new Point(1,.73));
-                draw("M-2,-107 C155,-31 237,-32 402,-59 C590,-89 759,63 1202,-122 L1202,3 L-2,3 Z",
-                    new[]{252,211,160,241,215,162,249,121},new[]{67,40,6,58,25,11,77,4},
-                    new[]{0,.136,.286,.413,.567,.712,.85,1},new Point(0,.78),new Point(1,.62));
-                draw("M-2,-48 C270,-117 432,47 803,-13 C995,-44 1080,-93 1203,-128 L1203,4 L-3,4 Z",
-                    new[]{136,255,198,242,165,252,206},new[]{7,85,25,63,3,80,19},
-                    new[]{0,.116,.309,.474,.716,.908,1},new Point(0,.48),new Point(1,.46));
-                dc.Pop();dc.Pop();dc.Pop();
-            }
-            scene.Freeze();return scene;
-        }
-    }
-
     // The bar has a crisp, translucent optical surface. We rasterize the underlying
     // drawing and glyphs once per size/theme change. Only the travelling ellipse is
     // resampled while the pointer moves. No screenshot of the desktop is involved.
@@ -81,8 +30,8 @@ namespace FileTidy {
         int active;
         TouchDevice finger;
         DrawingGroup faceLayer;
-        byte[] ground,iconCoverage;
-        int[] output;
+        byte[] iconCoverage;
+        int[] ground,output;
         readonly Pen[] shadow=new Pen[4];
         int stride,rows,lw,lh;
         WriteableBitmap optic;
@@ -101,7 +50,7 @@ namespace FileTidy {
             IsHitTestVisible=false;
             // Cache the fixed brushes, pens and icon strokes for the whole window lifetime.
             for(int i=0;i<shadow.Length;i++) {
-                shadow[i]=new Pen(Backdrop.Ink(0,(dark?16:8)-i*2),1.25);
+                shadow[i]=new Pen(Backdrop.Ink(0,16-i*2),1.25);
                 shadow[i].Freeze();
             }
             symbols=new[]{
@@ -223,18 +172,19 @@ namespace FileTidy {
             var size=new Rect(.8,.8,w-1.6,h-1.6);
             for(int i=8;i>=1;i--) {
                 var edge=new Rect(.8,1.8+i*.48,w-1.6,h-1.6);edge.Inflate(i*.56,i*.51);
-                dc.DrawRoundedRectangle(null,new Pen(Backdrop.Ink(0,dark?13:6),1.6),edge,h*.5,h*.5);
+                dc.DrawRoundedRectangle(null,new Pen(Backdrop.Ink(0,11),1.6),edge,h*.5,h*.5);
             }
-            dc.DrawRoundedRectangle(Reflection(dark?0:255,dark?27:42,dark?44:23),new Pen(Backdrop.Ink(0,54),1.4),size,h*.5,h*.5);
+            // Both workspaces share the same dark wallpaper below the file surface.
+            dc.DrawRoundedRectangle(Reflection(0,26,51),new Pen(Backdrop.Ink(0,54),1.4),size,h*.5,h*.5);
             size.Inflate(-.7,-.7);
-            dc.DrawRoundedRectangle(null,new Pen(Reflection(255,dark?147:238,dark?63:190),1.2),size,h*.5,h*.5);
+            dc.DrawRoundedRectangle(Reflection(255,24,5),new Pen(Reflection(255,141,56),1.2),size,h*.5,h*.5);
             var rim=new Rect(3,3,w-6,h-6);
-            dc.DrawRoundedRectangle(null,new Pen(Reflection(dark?255:0,15,4),1.1),rim,h*.5,h*.5);
+            dc.DrawRoundedRectangle(null,new Pen(Reflection(255,15,4),1.1),rim,h*.5,h*.5);
             DrawLabels(dc,false);
         }
         void DrawLabels(DrawingContext dc,bool iconsOnly) {
             double h=ActualHeight;
-            var fg=Backdrop.Ink(iconsOnly?255:dark?250:22);
+            var fg=Backdrop.Ink(255);
             var pen=new Pen(fg,1.7) {StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round,LineJoin=PenLineJoin.Round};
             pen.Freeze();
             for(int i=0;i<Slots;i++) {
@@ -271,16 +221,16 @@ namespace FileTidy {
             stride=(int)Math.Ceiling(ActualWidth*Scale);rows=(int)Math.Ceiling(ActualHeight*Scale);
             var surface=new RenderTargetBitmap(stride,rows,96,96,PixelFormats.Pbgra32);
             surface.Render(visual);
-            // Sample only the luminance of the actual artwork and glyphs.
-            var pixels=new int[stride*rows];surface.CopyPixels(pixels,stride*4,0);
-            ground=new byte[pixels.Length];
-            for(int i=0;i<pixels.Length;i++)ground[i]=(byte)pixels[i];
+            // Keep all three channels of the opaque artwork. The old single-byte
+            // field would turn blue or purple wallpaper gray inside the lens.
+            ground=new int[stride*rows];surface.CopyPixels(ground,stride*4,0);
             // A second, transparent layer records only the icon strokes. The
             // background, text and glass never contribute to chromatic separation.
             using(var dc=visual.RenderOpen()) {
                 dc.PushTransform(new ScaleTransform(Scale,Scale));
                 DrawLabels(dc,true);dc.Pop();
             }
+            var pixels=new int[ground.Length];
             surface.Clear();surface.Render(visual);surface.CopyPixels(pixels,stride*4,0);
             iconCoverage=new byte[pixels.Length];
             for(int i=0;i<pixels.Length;i++)iconCoverage[i]=(byte)((uint)pixels[i]>>24);
@@ -348,23 +298,36 @@ namespace FileTidy {
             double low=plane[p]+(plane[p+1]-plane[p])*dx;
             return top+(low-top)*dy;
         }
-        void Project() {
+        // All channels of the glass use the same bilinear footprint, including at
+        // the bevel. Dispersion is added separately from the icon mask below.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        void SampleColor(double x,double y,out double red,out double green,out double blue) {
+            if(x<0)x=0;else if(x>=stride-1)x=stride-1.001;
+            if(y<0)y=0;else if(y>=rows-1)y=rows-1.001;
+            int i=(int)x,j=(int)y,p=j*stride+i;
+            int a=ground[p],b=ground[p+1],c=ground[p+stride],d=ground[p+stride+1];
+            double u=x-i,v=y-j,wa=(1-u)*(1-v),wb=u*(1-v),wc=(1-u)*v,wd=u*v;
+            red=((a>>16)&255)*wa+((b>>16)&255)*wb+((c>>16)&255)*wc+((d>>16)&255)*wd;
+            green=((a>>8)&255)*wa+((b>>8)&255)*wb+((c>>8)&255)*wc+((d>>8)&255)*wd;
+            blue=(a&255)*wa+(b&255)*wb+(c&255)*wc+(d&255)*wd;
+        }
+        internal void Project(bool dispersion=true) {
             if(optic==null||samples==null)return;
             double mid=Position*Scale-.5,cy=ActualHeight*Scale*.5-.5;
             double force=Motion.Pressure,flow=Motion.Direction,strain=Motion.Stretch;
             double sx=2*RadiusX/Diameter,sy=2*RadiusY/ThicknessY;
             double push=.032*force,ca=Math.Cos(Motion.Phase),sa=Math.Sin(Motion.Phase);
             double reflectivity=.41+.12*force+.13*strain;
-            double separation=Scale*(.39+.09*strain),polarity=dark?1:-1;
+            double separation=Scale*(.39+.09*strain);
             for(int i=0;i<output.Length;i++) {
                 ref Sample s=ref samples[i];
                 if(s.Alpha==0)continue;
                 // Perspective shifts the focal plane towards the leading edge.
-                // The view through the center stays achromatic and unclouded.
+                // The view through the center preserves the wallpaper color.
                 double perspective=1/(1+.036*flow*s.U);
                 double px=mid+((s.X-push*s.DX)*sx+flow*s.V*1.65)*perspective;
                 double py=cy+(s.Y-push*s.DY)*sy*perspective;
-                double tone=At(ground,px,py);
+                SampleColor(px,py,out double red,out double green,out double blue);
                 if(s.Occlusion>.0001||s.Edge>.0001) {
                     double h=ca*s.NX+sa*s.NY;
                     double beam=h*h;beam*=beam;beam*=beam;
@@ -372,13 +335,14 @@ namespace FileTidy {
                     double shade=s.Occlusion*(.075+.085*(1-facing)+.026*flow*s.NX);
                     double spec=s.Edge*(.11+.36*facing+.22*beam)+
                         s.Glint*reflectivity*beam*(.86+.14*h);
-                    tone*=1-shade;
-                    tone+=(255-tone)*spec;
+                    double transmission=(1-shade)*(1-spec),highlight=255*spec;
+                    red=red*transmission+highlight;
+                    green=green*transmission+highlight;
+                    blue=blue*transmission+highlight;
                 }
                 int alpha=(int)(255*s.Alpha+.5);
-                int value=(ByteValue(tone)*alpha+127)/255;
                 double contact=.70*s.Edge+.30*s.Glint;
-                if(contact>.024&&s.V<.05) {
+                if(dispersion&&contact>.024&&s.V<.05) {
                     // Only a change in icon coverage across this refracted ray
                     // can split its channels. A uniform field stays neutral.
                     double dx=s.NX*separation,dy=s.NY*separation;
@@ -389,15 +353,14 @@ namespace FileTidy {
                     double ink=At(iconCoverage,ix,iy);
                     double redInk=At(iconCoverage,ix+dx,iy+dy);
                     double blueInk=At(iconCoverage,ix-dx,iy-dy);
-                    if(ink+redInk+blueInk>0) {
-                        double gain=polarity*.13*contact;
-                        int red=(ByteValue(tone+gain*(redInk-ink))*alpha+127)/255;
-                        int blue=(ByteValue(tone+gain*(blueInk-ink))*alpha+127)/255;
-                        output[i]=(alpha<<24)|(red<<16)|(value<<8)|blue;
-                        continue;
-                    }
+                    double gain=.13*contact;
+                    red+=gain*(redInk-ink);
+                    blue+=gain*(blueInk-ink);
                 }
-                output[i]=(alpha<<24)|(value*0x10101);
+                int r=(ByteValue(red)*alpha+127)/255;
+                int g=(ByteValue(green)*alpha+127)/255;
+                int b=(ByteValue(blue)*alpha+127)/255;
+                output[i]=(alpha<<24)|(r<<16)|(g<<8)|b;
             }
             optic.WritePixels(new Int32Rect(0,0,lw,lh),output,lw*4,0);
         }
@@ -409,7 +372,7 @@ namespace FileTidy {
                 dc.DrawEllipse(null,shadow[i-1],new Point(Position-Motion.Direction*.7,yy+i*.37),rx+i*.55,ry+i*.44);
             dc.DrawImage(optic,new Rect(Position-rx,yy-ry,2*rx,2*ry));
             if(host.IsKeyboardFocusWithin&&Keyboard.FocusedElement is RadioButton rb&&KeyboardNavigation.GetIsTabStop(rb))
-                dc.DrawEllipse(null,new Pen(Backdrop.Ink(dark?249:35,190),1.35),new Point(Center(active),yy),Diameter/2+2,ThicknessY/2+2);
+                dc.DrawEllipse(null,new Pen(Backdrop.Ink(249,190),1.35),new Point(Center(active),yy),Diameter/2+2,ThicknessY/2+2);
         }
     }
 }

@@ -23,31 +23,24 @@ namespace FileTidy {
         Entry FocusedRow { get {return Table.SelectedItem as Entry;} }
 
         RadioButton NavItem(string label,string icon,string group,List<TextBlock> numbers,string tip) {
-            bool page=group=="page";
             var dock=new DockPanel{LastChildFill=true};
-            var count=new TextBlock{VerticalAlignment=VerticalAlignment.Center,Foreground=Brush("#686868"),FontSize=12,
+            var count=new TextBlock{VerticalAlignment=VerticalAlignment.Center,Opacity=.85,FontSize=11.8,
                 FontWeight=FontWeights.Normal,Margin=new Thickness(5,0,0,0)};
-            if(numbers!=null)numbers.Add(count);
-            {
-                DockPanel.SetDock(count,Dock.Right);dock.Children.Add(count);
-                FrameworkElement pic;
-                if(group=="category"&&icon=="folder")pic=new Border {Width=8,Height=8,CornerRadius=new CornerRadius(2),
-                    VerticalAlignment=VerticalAlignment.Center,Background=Brush("#B4C4BC"),Margin=new Thickness(4,0,15,0)};
-                else if(icon=="folder")pic=new Image {Source=NativeIcons.Folder(),Width=16,Height=16};
-                else pic=new TextBlock{Text=icon,FontFamily=(FontFamily)Win.Resources["icons"],FontSize=16,
-                    Foreground=Brush("#454545"),Width=16,VerticalAlignment=VerticalAlignment.Center};
-                if(pic is TextBlock tb&&page){tb.ClearValue(TextBlock.ForegroundProperty);tb.FontSize=16;}
-                if(!(pic is Border))pic.Margin=new Thickness(0,0,11,0);dock.Children.Add(pic);
-            }
+            numbers.Add(count);DockPanel.SetDock(count,Dock.Right);dock.Children.Add(count);
+            var pic=new TextBlock{Text=icon=="folder"?"\uE8B7":icon,FontFamily=(FontFamily)Win.Resources["icons"],
+                FontWeight=FontWeights.Normal,FontSize=15,Width=17,Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center};
+            dock.Children.Add(pic);
             var title=new TextBlock {Text=label,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis};
             dock.Children.Add(title);
-            var b=new RadioButton{Style=(Style)Win.Resources[page?"page":"nav"],Content=dock,
+            var b=new RadioButton{Style=(Style)Win.Resources["nav"],Content=dock,
                 GroupName=group,ToolTip=tip,Tag=label};
             System.Windows.Automation.AutomationProperties.SetName(b,label);
             return b;
         }
         void PopulateCategories(List<Entry> scope) {
             var categories=El<StackPanel>("Categories");
+            Btn("QuickCategory").ToolTip=filter?.Title??L.T("分类","Categories");
+            Btn("QuickCategory").Background=filter==null?Brushes.Transparent:Brush("#35FFFFFF");
             categories.Children.Clear();
             var types=scope.GroupBy(x=>x.Category).OrderByDescending(g=>g.Sum(e=>e.Bytes)).Select(g=>g.Key).ToList();
             if(filter!=null&&!types.Contains(filter))types.Add(filter);
@@ -57,8 +50,8 @@ namespace FileTidy {
                 var count=new List<TextBlock>();
                 string name=kind==null?L.T("全部分类","All categories"):kind.Title;
                 string size=Rules.Size(group.Sum(e=>e.Bytes));
-                var rb=NavItem(name,kind==null?"\uE8A9":"folder","category",count,name+"   "+group.Count+L.T(" 个项目   ",group.Count==1?" item   ":" items   ")+size);
-                rb.IsChecked=filter==kind;rb.Height=31;
+                var rb=NavItem(name,CategoryGlyph(kind),"category",count,name+"   "+group.Count+L.T(" 个项目   ",group.Count==1?" item   ":" items   ")+size);
+                rb.IsChecked=filter==kind;
                 count[0].Text=size;
                 rb.Checked+=(s,e)=>{
                     if(filter==kind||filling||busy)return;
@@ -178,22 +171,24 @@ namespace FileTidy {
             }
             Btn("Sort").ToolTip=orders[Order];
         }
-        void ResizePanes() {
+        void ResizePanes(bool manual=false) {
             double w=El<Grid>("Screen").ActualWidth;
             if(w<=0)return;
             bool preview=CurrentBrief!=null;
-            Show("Navigation",!preview||w>=1130);
-            bool compact=w<(L.En?1090:1040);
+            bool narrow=w<1024||(preview&&w<1150);
+            FitSidebar(preferMini??narrow,manual);
+            double area=w-(mini?MiniSidebar:FullSidebar)-78;
+            bool compact=area<(L.En?866:796);
             Show("SortArrow",!compact);
             foreach(var part in new[]{"Locate","Sort","Reassign","Open","Summary"}) {
-                bool small=part=="Open"?w<954:part=="Summary"?w<875:compact;
+                bool small=part=="Open"?area<735:part=="Summary"?area<650:compact;
                 Show(part=="Open"?"OpenText":part+"Label",!small);
                 Text(part+"Icon").Margin=new Thickness(0,0,small?0:8,0);
             }
-            El<Border>("SearchShell").Width=w<890?190:257;
-            El<Border>("Navigation").Width=w<920?166:208;
-            Show("CountHeader",Page!=4&&w>=850);
-            El<Border>("BriefCurtain").Width=w<1040?309:352;
+            El<Border>("SearchShell").Width=area<720?201:257;
+            Text("Placeholder").Text=area<720?L.T("搜索文件","Search files"):L.T("搜索文件名或扩展名","Search by name or extension");
+            Show("CountHeader",Page!=4&&area>=635);
+            El<Border>("BriefCurtain").Width=area<800?305:340;
         }
         void ResizeColumns() {
             double w=Table.ActualWidth;
@@ -204,10 +199,10 @@ namespace FileTidy {
                 Table.Columns[2].Visibility=origin?Visibility.Visible:Visibility.Collapsed;
                 Table.Columns[3].Visibility=dates?Visibility.Visible:Visibility.Collapsed;
                 Table.Columns[5].Visibility=target?Visibility.Visible:Visibility.Collapsed;
-                int locationWidth=L.En&&w>=820?162:102;
+                int locationWidth=L.En&&w>=820?148:102;
                 if(origin)Table.Columns[2].Width=new DataGridLength(locationWidth);
                 double left=Math.Floor(w)-41-104-(dates?155:0)-(origin?locationWidth:0)-SystemParameters.VerticalScrollBarWidth-2;
-                double final=target?Math.Min(218,Math.Max(124,Math.Floor(left*.31))):0;
+                double final=target?Math.Min(218,Math.Max(126,Math.Floor(left*.355))):0;
                 Table.Columns[1].Width=new DataGridLength(Math.Max(137,left-final));
                 if(target)Table.Columns[5].Width=new DataGridLength(final);
             }finally{resizing=false;}

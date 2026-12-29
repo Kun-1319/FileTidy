@@ -10,6 +10,9 @@ namespace FileTidy {
         internal static string T(string zh,string en) { return En?en:zh; }
 
         static readonly Dictionary<string,string> Strings=new Dictionary<string,string> {
+            {"本地工作区","Local workspace"},
+            {"收起侧栏 (Ctrl+B)","Collapse sidebar (Ctrl+B)"},
+            {"展开侧栏 (Ctrl+B)","Expand sidebar (Ctrl+B)"},
             {"去 GitHub 点星","Star on GitHub"},
             {"用浏览器打开 FileTidy 项目，可在右上角点击 Star","Open FileTidy in your browser. Click Star at the top right of the repository."},
             {"全部文件","All files"},

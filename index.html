@@ -5,12 +5,12 @@
   <meta charset="utf-8">
   <link rel="icon" type="image/svg+xml" href="FileTidy.svg">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#211638">
   <meta name="description" content="FileTidy is an open-source file organizer for Windows. Preview files, check duplicates, sort by rule and undo a batch of moves." data-zh-content="FileTidy 是一款开源的 Windows 文件整理工具。预览内容、核对副本、按规则归档，整理后可以按批次撤销。">
   <title data-zh="FileTidy · Windows 文件整理助手">FileTidy · File organizer for Windows</title>
   <style>
     :root {
-      --ink:#111; --paper:#fff; --muted:#5c5c5c; --rule:#dedede; --mono:Consolas,"Courier New",monospace;
+      --ink:#211a30; --paper:#fcfbfe; --muted:#635d70; --rule:#e4dfeb; --mono:Consolas,"Courier New",monospace;
       font:16px/1.7 "Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
       color:var(--ink); background:var(--paper); text-rendering:optimizeLegibility;
       scroll-padding-top:94px; color-scheme:light;
@@ -23,8 +23,8 @@
     button,input {font:inherit;color:inherit}
     button,summary {cursor:pointer}
     button {background:none;border:0;padding:0}
-    :focus-visible {outline:2px solid #151515;outline-offset:4px}
-    ::selection {background:#222;color:white}
+    :focus-visible {outline:2px solid #563e8a;outline-offset:4px}
+    ::selection {background:#e6dcff;color:#211638}
     [hidden] {display:none!important}
     .wrap {width:min(1160px,90%);margin-inline:auto}
     .inline,.brand,.links,.actions,.download,.tools,.switch,.arrows,.compact,.status,.zoomhead,.fine {display:flex;align-items:center}
@@ -58,50 +58,80 @@
     a.glass:active,button.glass:active,.switch:active {transform:scale(.965);transition-duration:.09s}
     header {position:sticky;top:0;z-index:20;padding:13px 0 7px;pointer-events:none}
     header .wrap,footer .wrap {display:flex;justify-content:space-between;align-items:center;gap:20px}
-    header .wrap {--tint:rgba(255,255,255,.59);width:min(1080px,92%);height:55px;padding:0 24px 0 19px;pointer-events:auto}
-    header.pinned .wrap {background-color:rgba(255,255,255,.75)}
+    header .wrap {
+      --tint:#21183780;--spark:.13;width:min(1080px,92%);height:55px;padding:0 24px 0 19px;pointer-events:auto;
+      color:#fff;background-image:linear-gradient(110deg,#f7eeff21,#fbf9ff08 70%,#ffc6e114);
+      box-shadow:inset 0 1px #ffffff4d,inset 0 0 0 1px #ffffff21,0 10px 32px #0d052929;
+      transition:background-color .18s
+    }
+    header.pinned .wrap {background-color:#211734f5}
+    header .wrap::after,.actions a::after {display:none}
+    header :focus-visible,.copy :focus-visible {outline-color:#fff}
+    header a:hover,header .brand:hover {color:#fff}
     .brand {gap:8px;font:650 21px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.85px;white-space:nowrap}
     .brand:hover {text-decoration:none;color:#000}
     .brand svg {width:30px;height:30px;stroke:none}
-    .version {font:normal 12px/1 var(--mono);letter-spacing:0;color:var(--muted);margin:4px 0 0 3px}
-    .links {gap:clamp(18px,2.8vw,38px);font-size:13px;color:#262626}
+    .version {font:normal 12px/1 var(--mono);letter-spacing:0;color:#d5c9ed;margin:4px 0 0 3px}
+    .links {gap:clamp(18px,2.8vw,38px);font-size:13px;color:inherit}
     .links a,.compact {gap:6px}
     .links svg,.compact svg {width:15px;height:15px}
-    .links .manual {font-weight:600;padding-left:clamp(18px,2.65vw,34px);border-left:1px solid #0002}
+    .links .manual {font-weight:600;padding-left:clamp(18px,2.65vw,34px);border-left:1px solid #ffffff36}
     .language {min-width:44px;min-height:32px;padding:1px 9px;border-radius:99px;border:1px solid #0003;white-space:nowrap;font-size:13px;font-weight:600}
     .language:hover {background:#0000000a}
+    header .language {border-color:#ffffff42}
+    header .language:hover {background:#ffffff1c}
     footer .links {flex-wrap:wrap}
     h1:lang(en) {padding-left:0;text-wrap:balance}
-    .hero {padding:clamp(40px,4.7vw,77px) 0 clamp(68px,7vw,112px)}
-    .copy {display:flex;flex-direction:column;align-items:center;text-align:center}
-    .platform {gap:9px;font-size:15px;font-weight:550;color:#454545;letter-spacing:.025em}
+    .hero {padding-bottom:clamp(54px,5vw,80px)}
+    .copy {
+      position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;text-align:center;
+      color:#fff;padding:clamp(42px,4.3vw,76px) 5% 0
+    }
+    /* Anchor the light pools to the introduction so the backdrop always extends
+       under the screenshot, including when translated text wraps on a phone. */
+    .copy::before {
+      content:"";position:absolute;inset:-90px 0 calc(-42px - clamp(64px,16vw,215px));z-index:-1;
+      background:
+        radial-gradient(circle clamp(46px,7vw,114px) at 3% 14%,#ffd4aa36 40%,transparent 85%),
+        radial-gradient(circle clamp(70px,10vw,164px) at 10% 24%,#a288ff40 34%,transparent 80%),
+        radial-gradient(circle clamp(43px,6vw,94px) at 94% 28%,#ffe1a536 38%,transparent 87%),
+        radial-gradient(circle clamp(74px,11vw,185px) at 101% 50%,#d291bc32 35%,transparent 86%),
+        radial-gradient(circle clamp(49px,8vw,120px) at 6% 78%,#fbb99529 42%,transparent 90%),
+        radial-gradient(ellipse 62% 90% at 50% 110%,#7762a8aa,transparent),
+        linear-gradient(115deg,#3d2a64,#211638 39%,#1a132e 68%,#3b2353)
+    }
+    .platform {gap:9px;font-size:15px;font-weight:550;color:#e1d8f3;letter-spacing:.025em}
     .platform svg {fill:currentColor;stroke:none;width:16px;height:16px}
     h1,h2 {font-family:"Segoe UI Variable Display","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif}
-    h1 {font-size:clamp(44px,5.35vw,83px);font-weight:700;line-height:1.16;letter-spacing:-.056em;margin:15px 0 18px;padding-left:.48em;color:#090909}
-    h1 span {color:#414141}
+    h1 {font-size:clamp(44px,5.35vw,83px);font-weight:650;line-height:1.16;letter-spacing:-.052em;margin:15px 0 18px}
+    h1:lang(zh-CN) {letter-spacing:-.015em}
+    h1 span {color:#e0d2fc}
     .lead {max-width:35em;color:var(--muted);font-size:clamp(17px,1.38vw,21px);line-height:1.65;letter-spacing:-.01em;text-wrap:balance}
+    .copy .lead {color:#e1dbed}
     .actions {margin:26px 0 15px;gap:15px}
     .actions a {min-height:49px;padding:0 24px;gap:10px;font-size:16px;line-height:1.45;font-weight:550}
-    .download {--tint:#101010;--spark:.22;color:white;background-image:linear-gradient(167deg,#fff2,transparent 53%);box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #0009,0 1px 2px #0002,0 7px 16px #0001}
-    .download:hover {color:white;background-color:#222}
-    .actions .compact {--tint:rgba(246,246,246,.55)}
+    .download {--tint:#fff;--spark:.22;color:#241934;box-shadow:0 3px 16px #0e052a3b}
+    .download:hover {color:#23173c;background-color:#eee9ff}
+    .actions .compact {--tint:#ffffff12;--spark:.24;background-image:linear-gradient(110deg,#f4e4ff18,transparent);box-shadow:inset 0 1px #ffffff45,inset 0 0 0 1px #ffffff3d}
+    .actions .compact:hover {color:#fff;background-color:#ffffff25}
     .compact {font-size:14px;font-weight:550}
     .compact:hover svg,.manual:hover svg {transform:translate(2px,-2px)}
     .compact svg,.manual svg {transition:transform .18s}
-    .fine {font-size:12.5px;gap:11px;color:#686868;flex-wrap:wrap;justify-content:center}
-    .fine i {height:11px;width:1px;background:#c6c6c6}
+    .fine {font-size:12.5px;gap:11px;color:#d3c9e4;flex-wrap:wrap;justify-content:center}
+    .fine i {height:11px;width:1px;background:#ffffff50}
 
-    .gallery {position:relative;isolation:isolate;width:100%;margin:clamp(38px,3.8vw,60px) auto 0}
-    .stage {border-radius:20px;padding:9px;background:#f0f0f07d;
-      box-shadow:0 0 0 1px #0002,0 2px 4px #0001,0 13px 30px #0000000b,0 25px 55px #0000000a,inset 0 1px 1px #fff,inset 0 -2px 3px #00000012}
-    .ribbon {position:relative;display:grid;place-items:center;min-height:95px;margin:0 auto 16px;width:min(860px,100%)}
+    .gallery {position:relative;isolation:isolate;margin-top:clamp(34px,3.4vw,56px)}
+    .stage {border-radius:21px;padding:9px;background:#ffffff22;margin-bottom:23px;
+      box-shadow:inset 0 1px #ffffff70,inset 0 0 0 1px #8d7ea53d,0 9px 32px #26184314,0 24px 58px #26184314}
+    .ribbon {position:relative;display:grid;place-items:center;min-height:95px;margin:0 auto;width:min(860px,100%)}
     .ribbon > canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-    .tabs {--tint:rgb(255 255 255 / 14%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(556px,96%);
+    .tabs {--tint:rgb(255 255 255 / 14%);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:min(664px,96%);
       position:relative;margin:auto;height:64px;z-index:3;touch-action:none;user-select:none;
       -webkit-tap-highlight-color:transparent;cursor:pointer;
       box-shadow:0 0 0 1px #0002,inset 0 1px 0 #fff,inset 0 -1px 0 #0002,inset 1px 0 0 #ffffffba,inset -1px 0 0 #ffffffba,0 5px 14px #0002,0 14px 24px #0001}
     .tabs.night {--tint:rgb(15 15 15 / 43%);color:#fff;background-image:none}
     .switch {justify-content:center;gap:7px;font-size:14px;position:relative;border-radius:50%;white-space:nowrap}
+    @media(max-width:745px) {.switch {flex-direction:column;gap:2px;font-size:12px}}
     .switch svg {width:17px;height:17px}
     .switch:focus-visible {outline-offset:-2px}
     .tabs:not(.optical) .switch[aria-selected=true] {background:#fff8;box-shadow:inset 0 0 0 1px #0004}
@@ -119,7 +149,7 @@
     .lens {--tint:#ffffff82;position:absolute;right:17px;bottom:17px;display:grid;place-items:center;width:42px;height:42px;
       color:#111;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s}
     .shot:hover .lens,.shot:focus-visible .lens {opacity:1;transform:none}
-    figcaption {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:23px 4px 0;color:var(--muted);font-size:14px;line-height:1.65}
+    figcaption {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;margin:14px 4px 0;color:var(--muted);font-size:14px;line-height:1.65}
     .folio {font:13px/1.75 var(--mono);color:var(--ink);letter-spacing:.02em}
     .arrows {gap:8px}
     .arrows button,.iconbtn {display:grid;width:36px;height:36px;place-items:center;color:var(--ink)}
@@ -128,12 +158,12 @@
     .spread {display:grid;grid-template-columns:34% minmax(0,1fr);gap:7%;padding-block:clamp(68px,7.3vw,114px)}
     h2 {font-size:clamp(30px,2.9vw,44px);font-weight:650;line-height:1.27;letter-spacing:-.045em}
     .spread .lead {margin-top:17px;max-width:21em;font-size:16px;line-height:1.85;text-wrap:pretty}
-    .lab {background:#f6f6f6}
+    .lab {background:#f2eff7}
     .fields {display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:15px}
     .fields label {font-size:13px;font-weight:550;color:#353535;min-width:0}
     input {border:1px solid #0003;border-radius:10px;background:#ffffffa6;box-shadow:inset 0 1px 3px #00000009,0 1px 1px #fff;
       width:100%;display:block;margin-top:7px;padding:10px 12px;line-height:1.55;font-size:15px;color:var(--ink);font-weight:400;min-width:0}
-    input:focus-visible {outline:2px solid #222;outline-offset:0}
+    input:focus-visible {outline:2px solid #65469a;outline-offset:0}
     input[aria-invalid=true] {border:2px solid #111;padding-block:9px;text-decoration:underline wavy}
     .lab .compact {margin-top:24px;padding:10px 17px;--tint:#ffffff75}
     .lab .compact:hover svg {transform:translateX(3px)}
@@ -144,7 +174,7 @@
     .results svg {color:var(--muted)}
     .results .direction {width:22px;justify-self:center}
     .results .destination {color:#656565;overflow-wrap:anywhere}
-    .results .matched .destination,.results .matched .direction {color:var(--ink);font-weight:600}
+    .results .matched .destination,.results .matched .direction {color:#4f347c;font-weight:600}
     .results .changed {animation:reveal .23s ease-out}
     .status {justify-content:space-between;font-size:13px;color:var(--muted);gap:18px;margin-top:14px}
     .status button {color:var(--ink);white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
@@ -192,7 +222,7 @@
     @media (max-width:940px) {
       .wrap {width:91%}
       h1 {font-size:clamp(39px,6.4vw,58px)}
-      .hero {padding-block:44px 62px}
+      .hero {padding-bottom:62px}
       .spread {grid-template-columns:1fr;gap:32px;padding-block:57px}
       .spread .lead {max-width:35em;margin-top:10px}
       .lab .compact {margin-top:15px}
@@ -208,7 +238,8 @@
       .links {font-size:13px;gap:15px}
       header .links a:nth-child(-n+2),header .version {display:none}
       .links .manual {padding:0;border:none}
-      .hero {padding:39px 0 47px}
+      .hero {padding-bottom:47px}
+      .copy {padding:39px 19px 0}
       h1 {font-size:clamp(40px,10.6vw,58px);line-height:1.19;margin:13px 0 16px}
       h1 span {display:block}
       .lead {font-size:16px;max-width:23em;line-height:1.7}
@@ -218,15 +249,15 @@
       .platform {font-size:13px}
       .platform svg {width:14px;height:14px}
       .gallery {margin-top:26px}
-      .ribbon {min-height:84px;margin-bottom:8px}
+      .ribbon {min-height:84px}
       .switch {font-size:12.5px;min-height:35px}
       .switch svg {display:none}
       .tabs {height:57px;width:calc(100% - 12px)}
       .tabs .switch {font-size:12px}
-      .stage {padding:5px;border-radius:11px}
+      .stage {padding:5px;border-radius:11px;margin-bottom:12px}
       .plate {border-radius:7px}
       .lens {opacity:1;transform:none;width:29px;height:29px;bottom:7px;right:7px}
-      figcaption {grid-template-columns:minmax(0,1fr) auto;font-size:13px;gap:12px;margin:16px 0 0;align-items:start}
+      figcaption {grid-template-columns:minmax(0,1fr) auto;font-size:13px;gap:12px;margin:8px 0 0;align-items:start}
       figcaption .folio {display:none}
       .arrows button,.iconbtn {width:31px;height:31px}
       .spread {padding:44px 0;gap:24px}
@@ -308,7 +339,7 @@
   <a class="skip" href="#main" data-zh="跳到正文">Skip to content</a>
   <header>
     <div class="wrap glass">
-      <a class="brand" href="#top" aria-label="FileTidy home" data-zh-aria-label="FileTidy 首页"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy<span class="version">v1.6.2</span></a>
+      <a class="brand" href="#top" aria-label="FileTidy home" data-zh-aria-label="FileTidy 首页"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy<span class="version">v1.7.0</span></a>
       <nav class="links" aria-label="Main navigation" data-zh-aria-label="页面导航">
         <a href="#preview" data-zh="界面预览">Preview</a>
         <a href="#rules" data-zh="试用规则">Try a rule</a>
@@ -319,41 +350,28 @@
     </div>
   </header>
   <main id="main">
-    <section class="wrap hero" aria-labelledby="title">
+    <section class="hero" aria-labelledby="title">
       <div class="copy">
         <div class="platform inline" data-zh="Windows 文件整理助手">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 1h8.3v8.3H1zm9.7 0H19v8.3h-8.3zM1 10.7h8.3V19H1zm9.7 0H19V19h-8.3z"/></svg>
           File organizer for Windows
         </div>
         <h1 id="title" data-zh="看清内容，">Preview first. <span data-zh="再决定去留。">Decide what stays.</span></h1>
-        <p class="lead" data-zh="本机预览，逐份核对。按规则归档文件，整理错了也能撤销。">Preview files and compare copies on your PC. Organize them with rules and undo a whole batch if you change your mind.</p>
+        <p class="lead" data-zh="在本机预览文件、核对副本，按规则整理文件夹。收起侧栏，给长文件名多留一点空间。">Preview files, compare copies and sort by rule on your PC. Collapse the sidebar to make room for long filenames.</p>
         <div class="actions">
           <a class="download glass" href="https://github.com/Kun-1319/FileTidy/releases/latest/download/FileTidy.exe" data-zh="下载 FileTidy"><svg aria-hidden="true"><use href="#download"/></svg>Download FileTidy</a>
           <a class="compact glass" href="https://github.com/Kun-1319/FileTidy" target="_blank" rel="noopener noreferrer" data-zh="去 GitHub 点星"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1.5 12.65 6.9 18.55 7.75 14.3 11.9 15.3 17.8 10 15 4.7 17.8 5.7 11.9 1.45 7.75 7.35 6.9Z"/></svg>Star on GitHub</a>
         </div>
         <p class="fine">Windows 10 / 11<i aria-hidden="true"></i>.NET Framework 4.8<i aria-hidden="true"></i><span data-zh="免安装">Portable</span></p>
       </div>
-      <figure class="gallery" id="preview" aria-label="FileTidy screenshots with sample files" data-zh-aria-label="FileTidy 桌面界面截图，使用演示文件">
-        <div class="ribbon">
-        <div class="tabs glass" role="tablist" aria-label="App screenshots" data-zh-aria-label="切换应用截图">
-          <button class="switch" id="files-tab" role="tab" aria-selected="true" aria-controls="files-view" data-zh="文件列表">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>Files
-          </button>
-          <button class="switch" id="preview-tab" role="tab" aria-selected="false" aria-controls="preview-view" tabindex="-1" data-zh="核对副本">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M6 9h5m-5 4h3"/></svg>Compare
-          </button>
-          <button class="switch" id="delete-tab" role="tab" aria-selected="false" aria-controls="delete-view" tabindex="-1" data-zh="删除确认">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></svg>Trash
-          </button>
-          <button class="switch" id="dark-tab" role="tab" aria-selected="false" aria-controls="dark-view" tabindex="-1" data-zh="英文深色">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14A9 9 0 0 1 10 3.6 8.8 8.8 0 1 0 20.4 14Z"/></svg>Dark
-          </button>
-        </div>
-        </div>
+      <figure class="wrap gallery" id="preview" aria-label="FileTidy screenshots with sample files" data-zh-aria-label="FileTidy 桌面界面截图，使用演示文件">
         <div class="stage">
           <div class="plate">
-            <div class="scene" role="tabpanel" id="files-view" aria-labelledby="files-tab" data-description="Browse by location or category. Check where each file will go before moving it. Click the image to zoom in." data-zh-description="按位置或分类筛选文件，核对目标目录后再移动。点击截图可放大。">
-              <button class="shot" aria-label="Enlarge the file list" data-zh-aria-label="放大文件列表截图"><img src="docs/files-en.png" data-zh-src="docs/files.png" width="1216" height="752" alt="FileTidy in light mode with locations and categories on the left and files to sort in the center" data-zh-alt="FileTidy 中文浅色界面，左侧为位置和分类，中间为待整理文件"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            <div class="scene" role="tabpanel" id="files-view" aria-labelledby="files-tab" data-description="Filter by location or category in the glass sidebar. Click the screenshot to zoom in." data-zh-description="在玻璃侧栏里按位置或分类筛选文件。点击截图可放大。">
+              <button class="shot" aria-label="Enlarge the file list" data-zh-aria-label="放大文件列表截图"><img src="docs/files-en.png" data-zh-src="docs/files.png" width="1216" height="752" alt="FileTidy with locations and categories in a purple glass sidebar to the left of the file list" data-zh-alt="文件列表左侧的紫色玻璃侧栏显示位置和分类"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
+            </div>
+            <div class="scene" role="tabpanel" id="compact-view" aria-labelledby="compact-tab" hidden data-description="In FileTidy, press Ctrl+B or click the top button on the white strip to collapse or expand the sidebar." data-zh-description="在 FileTidy 中按 Ctrl+B，或点击白色竖栏顶部的按钮，即可收起或展开侧栏。">
+              <button class="shot" aria-label="Enlarge the compact sidebar screenshot" data-zh-aria-label="放大侧栏收起后的截图"><img src="docs/compact-en.png" width="1216" height="752" alt="FileTidy with the sidebar reduced to a narrow strip of icons and a wider file list" data-zh-alt="FileTidy 英文界面，侧栏收成一列图标，文件列表随之变宽"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
             </div>
             <div class="scene" role="tabpanel" id="preview-view" aria-labelledby="preview-tab" hidden data-description="Preview a file and see which copy FileTidy suggests keeping. Jump straight to that copy to check it." data-zh-description="在简介窗格里查看内容和保留建议。找到相同副本时，可直接定位建议保留的那份。">
               <button class="shot" aria-label="Enlarge the duplicate comparison" data-zh-aria-label="放大文件简介截图"><img src="docs/preview-en.png" data-zh-src="docs/preview.png" width="1216" height="752" alt="The Preview &amp; advice pane compares duplicate files and shows which copy to keep" data-zh-alt="文件简介与建议窗格，显示重复副本对比和建议保留的位置"><span class="lens glass"><svg aria-hidden="true"><use href="#expand"/></svg></span></button>
@@ -366,9 +384,28 @@
             </div>
           </div>
         </div>
+        <div class="ribbon">
+          <div class="tabs glass" role="tablist" aria-label="App screenshots" data-zh-aria-label="切换应用截图">
+            <button class="switch" id="files-tab" role="tab" aria-selected="true" aria-controls="files-view" data-zh="文件">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/></svg>Files
+            </button>
+            <button class="switch" id="compact-tab" role="tab" aria-selected="false" aria-controls="compact-view" tabindex="-1" data-zh="收起">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4H19Q21 4 21 6V18Q21 20 19 20H5Q3 20 3 18V6Q3 4 5 4ZM9 4V20M16 9L13 12L16 15"/></svg>Compact
+            </button>
+            <button class="switch" id="preview-tab" role="tab" aria-selected="false" aria-controls="preview-view" tabindex="-1" data-zh="副本">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16M6 9h5m-5 4h3"/></svg>Copies
+            </button>
+            <button class="switch" id="delete-tab" role="tab" aria-selected="false" aria-controls="delete-view" tabindex="-1" data-zh="删除">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></svg>Trash
+            </button>
+            <button class="switch" id="dark-tab" role="tab" aria-selected="false" aria-controls="dark-view" tabindex="-1" data-zh="深色">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 14A9 9 0 0 1 10 3.6 8.8 8.8 0 1 0 20.4 14Z"/></svg>Dark
+            </button>
+          </div>
+        </div>
         <figcaption>
-          <span class="folio" aria-hidden="true">01 / 04</span>
-          <span id="caption" aria-live="polite">Browse by location or category. Check where each file will go before moving it. Click the image to zoom in.</span>
+          <span class="folio" aria-hidden="true">01 / 05</span>
+          <span id="caption" aria-live="polite">Filter by location or category in the glass sidebar. Click the screenshot to zoom in.</span>
           <span class="arrows">
             <button class="glass" aria-label="Previous screenshot" data-zh-aria-label="上一张截图" data-step="-1"><svg aria-hidden="true"><use href="#prev"/></svg></button>
             <button class="glass" aria-label="Next screenshot" data-zh-aria-label="下一张截图" data-step="1"><svg aria-hidden="true"><use href="#next"/></svg></button>
@@ -422,7 +459,7 @@
   </main>
   <footer>
     <div class="wrap">
-      <div class="legal inline"><a href="#top" class="brand"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy</a><span>1.6.2 &nbsp; / &nbsp; GPL-3.0-only</span></div>
+      <div class="legal inline"><a href="#top" class="brand"><svg aria-hidden="true"><use href="#folder"/></svg>FileTidy</a><span><a href="https://github.com/Kun-1319/FileTidy/releases/tag/v1.7.0" aria-label="FileTidy 1.7.0 release notes" data-zh-aria-label="查看 FileTidy 1.7.0 版本说明">1.7.0</a> &nbsp; / &nbsp; GPL-3.0-only</span></div>
       <nav class="links" aria-label="Footer navigation" data-zh-aria-label="页脚导航"><a href="https://github.com/Kun-1319/FileTidy" data-zh="项目与源码">Source code</a><a href="README.md" data-zh-href="使用说明.md" data-zh="使用说明">Guide</a><a href="#top" data-zh="返回顶部 ↑">Back to top ↑</a><button class="language" type="button" lang="zh-CN" aria-label="切换到简体中文" title="切换到简体中文" hidden>中文</button></nav>
     </div>
   </footer>
@@ -687,7 +724,7 @@
       // Tab glyphs and the ribbon are monochrome. Bake the actual scene once
       // per layout or selection, so the small lens is the only per-frame raster.
       function paintBase() {
-        dark=current===3;
+        dark=panels[current].id==='dark-view';
         bar.classList.toggle('night',dark);
         const labels=tabs.map(t=>t.textContent.trim());
         const fg=dark?'#fff':'#101010',halo=dark?'#111c':'#ffffffda';
@@ -700,12 +737,12 @@
         const face='px "Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif';
         src.font='600 14'+face;
         const stacked=unit<109 || labels.some(s=>src.measureText(s).width+25>unit*.72);
-        const size=stacked?Math.min(12,unit*.155):14;
+        const size=stacked?Math.min(12,Math.max(10,unit*.17)):14;
         const iconSize=stacked?15:18;
         labels.forEach((label,i)=>{
           const cx=unit*(i+.5);
           src.font=(current===i?'600 ':'500 ')+size+face;
-          const textWidth=Math.min(src.measureText(label).width,unit*.69);
+          const textWidth=Math.min(src.measureText(label).width,unit*.74);
           const left=cx-(stacked?iconSize:textWidth+iconSize+7)/2;
           const tx=stacked?cx-textWidth/2:left+iconSize+7,ty=h/2+(stacked?8.5:1);
           src.lineWidth=2.2;src.strokeStyle=halo;src.strokeText(label,tx,ty,textWidth);
@@ -868,7 +905,7 @@
         stride=texture.width;maxY=texture.height-1.001;
         pixels=new Uint8Array(stride*texture.height);
         iconCoverage=new Uint8Array(pixels.length);
-        rx=(unit-6)/2;ry=Math.min(h*.422,rx*.68);
+        rx=(unit-6)/2;ry=Math.min(h*.422,rx*.76);
         patch=photo.createImageData(2*Math.ceil(rx*dpr*1.23+1),2*Math.ceil(ry*dpr*1.02+1));
         goal=center();snap();
         paintRibbon();paintBase();place();draw();

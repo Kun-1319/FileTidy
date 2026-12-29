@@ -47,6 +47,7 @@ namespace FileTidy {
             ui.Load(inventory);Snapshot(ui,"files-en",1216,752);
             Assert(ui.Win.Icon!=null&&ui.El<Image>("BrandIcon").Source==ui.Win.Icon,"window and sidebar use the same embedded app icon");
             Assert(L.En&&ui.Win.Title=="FileTidy"&&ui.El<TextBlock>("PageTitle").Text=="All files","fresh preferences open the English dashboard");
+            CheckSidebar(ui,inventory);
             inventory.Rows[5].Selected=inventory.Rows[13].Selected=true;
             var star=ui.El<Button>("GitHubStar");
             Assert(star.IsEnabled&&star.ActualWidth>=150&&System.Windows.Automation.AutomationProperties.GetName(star)=="Star on GitHub","visible and accessible Star button");
@@ -72,7 +73,59 @@ namespace FileTidy {
                 ExcerptLabel="Archive contents",Excerpt="Lectures/Introduction.pdf\nLectures/Chapter 1.pdf\nExercises/Lab 02.docx\nTimetable.xlsx"
             });
             Snapshot(ui,"preview-en",1216,752);
+            var preview=ui.CurrentBrief;
+            ClickSidebar(ui,"TogglePane");
+            Assert(ReferenceEquals(preview,ui.CurrentBrief)&&ui.Page==1,"collapsing keeps the open duplicate preview");
+            ClickSidebar(ui,"ExpandPane");
             ui.HideBrief();
+            ui.GoTo(4).GetAwaiter().GetResult();
+            Assert(ui.El<StackPanel>("HistoryInfo").Visibility==Visibility.Visible,"expanded history has a recovery guide");
+            ClickSidebar(ui,"TogglePane");
+            ClickSidebar(ui,"QuickBack");
+            Assert(ui.Page==0&&ui.Bar.SelectedIndex==0&&ui.Visible.Count==inventory.Rows.Count,"compact history returns to all files");
+        }
+        static void ClickSidebar(Dashboard ui,string name) {
+            var b=ui.El<Button>(name);
+            b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,b));
+        }
+        static void CheckSidebar(Dashboard ui,Inventory inventory) {
+            var side=ui.El<Border>("Navigation");
+            double wide=side.ActualWidth;
+            var quick=ui.El<StackPanel>("QuickPlaces");
+            var sources=ui.El<StackPanel>("Places");
+            Assert(quick.Children.Count==sources.Children.Count&&wide>=240,"both sidebar layouts have the same locations");
+            var active=ui.El<FrameworkElement>("AttachedSelection");
+            var rail=ui.El<Border>("WhiteRail");
+            // One logical pixel of overlap is deliberate. At 150% Windows
+            // scaling its rounded edge lies two physical pixels under the rail.
+            double join=active.TranslatePoint(new Point(active.ActualWidth,0),rail).X;
+            Assert(join>=-.01&&join<=2,"white row joins the right rail without a gap");
+            ClickSidebar(ui,"TogglePane");
+            Snapshot(ui,"compact-en",1216,752);
+            Assert(side.ActualWidth<70&&ui.El<Grid>("NarrowSidebar").Visibility==Visibility.Visible,"single icon column after collapse");
+            var folder=(Button)quick.Children[1];
+            folder.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,folder));
+            Assert(ui.Place==1&&ui.Visible.Count>1&&ui.Visible.All(x=>x.Origin==inventory.Sources[0]),"compact shortcut selects its original folder");
+            var search=ui.El<TextBox>("Search");
+            search.Text="archive";
+            var row=ui.Visible.First();
+            row.Selected=true;
+            ClickSidebar(ui,"ExpandPane");
+            Snapshot(ui,"selected-en",1216,752);
+            Assert(ui.Place==1&&row.Selected&&ui.Visible.Contains(row)&&search.Text=="archive"&&ui.Page==0,"expanding preserves the folder, search and checks");
+            Assert(Math.Abs(active.TranslatePoint(new Point(0,active.ActualHeight/2),sources.Children[1]).Y-((RadioButton)sources.Children[1]).ActualHeight/2)<1.1,
+                "highlight follows the current location");
+            search.Clear();
+            ((RadioButton)sources.Children[0]).IsChecked=true;
+            Assert(ui.Visible.Count==inventory.Rows.Count&&!row.Selected,"normal filter changes still clear checks");
+            foreach(int width in new[]{926,1030,1100,1216}) {
+                ui.Select(true);
+                Snapshot(ui,"sidebar-"+width,width,576);
+                var left=ui.El<StackPanel>("ItemTools");var right=ui.El<StackPanel>("BatchTools");
+                Assert(left.TranslatePoint(new Point(left.ActualWidth,0),right).X<=0,"no toolbar overlap when expanded at "+width);
+            }
+            ui.Select(false);
+            Snapshot(ui,"files-en",1216,752);
         }
         static void CheckMotion(LiquidBar bar) {
             var m=new LensMotion();
@@ -160,16 +213,25 @@ namespace FileTidy {
         static void InspectContact(Dashboard ui) {
             var bar=ui.Bar;
             string theme=Theme.Dark?"dark":"light";
-            int colored=0,unrelated=0,peak=0;
+            int colored=0,unrelated=0,peak=0,tinted=0;
             Action inspect=()=>{
                 var scan=new int[656*102];ReadNav(ui).CopyPixels(scan,656*4,0);
+                // Compare the same rays with the icon split disabled. A purple
+                // wallpaper is already chromatic even when the glass is still.
+                var baseline=new int[scan.Length];
+                try {
+                    bar.Project(false);bar.InvalidateVisual();
+                    ReadNav(ui).CopyPixels(baseline,656*4,0);
+                } finally {bar.Project();bar.InvalidateVisual();}
                 for(int y=0;y<102;y++)for(int x=0;x<656;x++) {
-                    int c=scan[y*656+x],r=(c>>16)&255,g=(c>>8)&255,b=c&255;
+                    int c=scan[y*656+x],neutral=baseline[y*656+x];
+                    double xx=x+.5-34,yy=y+.5-51;
+                    if(Math.Abs(xx-bar.Position)<25&&Math.Abs(yy)<6&&Math.Abs((c&255)-((c>>8)&255))>5)tinted++;
+                    int r=((c>>16)&255)-((neutral>>16)&255),g=((c>>8)&255)-((neutral>>8)&255),b=(c&255)-(neutral&255);
                     int delta=Math.Max(r,Math.Max(g,b))-Math.Min(r,Math.Min(g,b));
                     if(delta<3)continue;
                     if(colored==0)Console.WriteLine(theme+" first contact: "+bar.Position.ToString("0.0")+" at "+(x-34)+","+(y-51)+" delta "+delta);
                     colored++;peak=Math.Max(peak,delta);
-                    double xx=x+.5-34,yy=y+.5-51;
                     int idx=Math.Min(4,Math.Max(0,(int)((xx-6)/bar.SlotWidth)));
                     double radius=Math.Pow((xx-bar.Position)/bar.RadiusX,2)+Math.Pow(yy/bar.RadiusY,2);
                     if(yy>3||yy< -29||Math.Abs(xx-bar.Center(idx))>22||radius<.65||radius>1.04)unrelated++;
@@ -177,7 +239,8 @@ namespace FileTidy {
             };
             bar.Cancel();inspect();
             for(int i=1;i<=4;i++){bar.Track(bar.Center(i),38,false);inspect();}
-            Assert(colored==0,theme+" glass is colorless at rest on all five icons");
+            Assert(tinted>100,theme+" the lens transmits the wallpaper color through its center");
+            Assert(colored==0,theme+" no extra color fringe at rest on all five icons");
             for(int i=0;i<4;i++) {
                 bar.Track(bar.Center(i)+29,34,true);inspect();
             }
@@ -189,30 +252,6 @@ namespace FileTidy {
             Assert(colored>5&&peak<=46,theme+" icon crossings have subtle channel separation");
             Assert(unrelated==0,theme+" color is confined to the icon and lens intersection");
             bar.Cancel();
-        }
-        static BitmapPalette ReflectionPalette() {
-            var colors=new List<Color>();
-            for(int i=0;i<192;i++)colors.Add(Backdrop.Gray((i*255+95)/191));
-            for(int level=0;level<16;level++)foreach(int diff in new[]{-14,-7,7,14}) {
-                int c=15+15*level;
-                colors.Add(Color.FromRgb((byte)(c+diff),(byte)c,(byte)(c-diff)));
-            }
-            return new BitmapPalette(colors);
-        }
-        static BitmapSource Indexed(BitmapSource frame,BitmapPalette palette) {
-            int w=frame.PixelWidth,h=frame.PixelHeight;
-            var data=new int[w*h];frame.CopyPixels(data,w*4,0);
-            var pixels=new byte[w*h];
-            for(int i=0;i<data.Length;i++) {
-                int p=data[i],r=(p>>16)&255,g=(p>>8)&255,b=p&255,avg=(r+g+b)/3;
-                int diff=r-b;
-                if(Math.Abs(diff)<9)pixels[i]=(byte)((avg*191+127)/255);
-                else {
-                    int plane=Math.Min(15,Math.Max(0,(avg-8)/15));
-                    pixels[i]=(byte)(192+4*plane+(diff< -21?0:diff<0?1:diff<21?2:3));
-                }
-            }
-            return BitmapSource.Create(w,h,96,96,PixelFormats.Indexed8,palette,pixels,w);
         }
         // WIC may omit frame delays. Attach the looping and timing extensions explicitly.
         static void TimedFrames(byte[] bytes,Stream output) {
@@ -237,7 +276,9 @@ namespace FileTidy {
         }
         static void WriteLensPreview(Dashboard ui,string dest) {
             var gif=new GifBitmapEncoder();
-            var b=ui.Bar;var palette=ReflectionPalette();
+            // Quantize the actual wallpaper and glass once. A fixed shared
+            // palette keeps the static areas from changing color between frames.
+            var b=ui.Bar;var palette=new BitmapPalette(ReadNav(ui),256);
             // A real spring trajectory: hover, drag quickly, pause and cancel.
             // Integrate at 100 Hz and store every other display sample for GIF.
             for(int n=0;n<171;n++) {
@@ -252,7 +293,8 @@ namespace FileTidy {
                     else b.Motion.Target(b.Center(0),0,.1,false);
                     b.Advance(.01);
                 }
-                gif.Frames.Add(BitmapFrame.Create(Indexed(ReadNav(ui),palette)));
+                var indexed=new FormatConvertedBitmap(ReadNav(ui),PixelFormats.Indexed8,palette,0);
+                gif.Frames.Add(BitmapFrame.Create(indexed));
             }
             b.Cancel();
             using(var f=new MemoryStream())using(var output=File.Create(dest)) {

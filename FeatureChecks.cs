@@ -197,7 +197,7 @@ namespace FileTidy {
             }
             ui.Load(inv);
             Snapshot(ui,"dark-en",1216,752);
-            Snapshot(ui,"compact-en",926,515);
+            Snapshot(ui,"narrow-dark-en",926,515);
             Assert(ui.El<TextBlock>("ReportCount").Text.Contains("files")&&ui.El<StackPanel>("Categories").Children.Count>1,"English main window with custom category");
             Assert(en.Win.Title=="Settings"&&en.El<Button>("Save").Content.ToString()=="Save"&&en.El<RadioButton>("RulesTab").Content.ToString()=="Rules","English settings labels");
             Assert(ui.El<StackPanel>("Places").Children.Count==5&&ui.Visible.Count==names.Length,"custom sources integrated with standard locations");

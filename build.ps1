@@ -21,7 +21,7 @@ function Invoke-LocalBuild([string[]] $options) {
     if($LASTEXITCODE -ne 0) {throw 'Compilation failed.'}
 }
 $sources = @('Language.cs','Theme.cs','Preferences.cs','RuleBook.cs','Core.cs','Scan.cs','Protection.cs','Explorer.cs','NativeIcons.cs','Summary.cs',
-             'WinPreview.cs','Details.cs','Moves.cs','RecycleBin.cs','Recycle.cs','LensMotion.cs','LiquidBar.cs','App.cs','Settings.cs','FolderPicker.cs',
+             'WinPreview.cs','Details.cs','Moves.cs','RecycleBin.cs','Recycle.cs','LensMotion.cs','Backdrop.cs','LiquidBar.cs','Sidebar.cs','App.cs','Settings.cs','FolderPicker.cs',
              '/resource:MainWindow.xaml,ui.xaml','/resource:Settings.xaml,settings.xaml',
              '/resource:LICENSE,LICENSE','/resource:folder.ico,FileTidy.ico','/win32icon:folder.ico')
 Invoke-LocalBuild @('/target:exe','/out:IconMaker.exe','Icon.cs')

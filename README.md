@@ -10,7 +10,9 @@ Did you download `Lecture archive.7z` twice? Select the second copy and press **
 
 ![The two lecture archives match. Preview and advice shows the other copy’s path and lists the archive contents.](docs/preview-en.png)
 
-*The screenshots use sample files.* [All files](docs/files-en.png) · [Deletion review](docs/delete-en.png) · [Dark mode](docs/dark-en.png)
+*The screenshots use sample files.* [All files](docs/files-en.png) · [Compact sidebar](docs/compact-en.png) · [Deletion review](docs/delete-en.png) · [Dark mode](docs/dark-en.png)
+
+**New in 1.7.0** — Press **Ctrl + B** or use the top button on the white rail to collapse the glass sidebar. Folder icons still filter the list. Expand the sidebar again to see names and counts. Your search, checks and open preview stay in place.
 
 ![The lens follows the pointer across the five views in the bottom bar](docs/liquid.gif)
 
@@ -22,7 +24,7 @@ If FileTidy helped you sort a folder, you can [star the project](https://github.
 
 Run `FileTidy.exe`. The initial scan leaves files in place. English is the default. Press **Ctrl + ,** for language and theme settings.
 
-1. Click **+** beside **Locations**, choose folders and click **Save**. Each scan covers one level. Add subfolders separately.
+1. Click **+** in the sidebar, choose folders and click **Save**. Each scan covers one level. Add subfolders separately.
 2. Preview a row with **Alt + P**. **Open file** uses a local app or shows properties for programs and installers. **Locate** opens the folder.
 3. Check files with **Space**. Override suggestions with **Category**. Click **Organize**, review paths and confirm. Only checked files move.
 4. Select a batch in **History** and click **Undo batch**. Edited files, missing files and occupied paths are skipped. Empty folders remain. Add any removed source folders back first. Undo still works if you deleted the rule.
@@ -88,4 +90,4 @@ Use sample files in reports and redact private paths. Include conflict and failu
 
 </details>
 
-FileTidy 1.6.2 is distributed under the [GNU General Public License version 3 only](LICENSE), without warranty.
+FileTidy 1.7.0 is distributed under the [GNU General Public License version 3 only](LICENSE), without warranty.

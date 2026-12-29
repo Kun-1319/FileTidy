@@ -18,7 +18,7 @@ namespace FileTidy {
         }
         static void Snapshot(Window window, string image, int w,int h) {
             var g=(Grid)window.Content;
-            g.Background=window.Background;
+            if(g.Background==null)g.Background=window.Background;
             g.Measure(new Size(w,h));g.Arrange(new Rect(0,0,w,h));g.UpdateLayout();
             Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle,new Action(()=>{}));
             g.Measure(new Size(w,h));g.Arrange(new Rect(0,0,w,h));g.UpdateLayout();
